@@ -1,0 +1,10 @@
+{
+  "toma_hombre": 1,
+  "toma_mujer": 6,
+  "fuente": "ambos",
+  "anchura_max_m": 0.60,
+  "factor_periodo": 2.0,
+  "ciclos": 3,
+  "pronosupinacion_deg": 0.0,
+  "margen_m": 0.05
+}

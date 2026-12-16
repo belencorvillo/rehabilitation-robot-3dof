@@ -1,0 +1,78 @@
+\documentclass[a4paper,12pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish, es-tabla]{babel}
+\usepackage[margin=2.5cm]{geometry}
+
+% Paquetes de texto y espaciado
+\usepackage{setspace}
+\onehalfspacing
+\setlength{\parskip}{8pt}
+\setlength{\parindent}{1.25cm}
+
+\usepackage{enumitem}
+\setlist{
+    topsep=2pt,     % Espacio antes y después de toda la lista
+    itemsep=6pt,    % Espacio entre cada viñeta o elemento
+    parsep=0pt      % Espacio entre párrafos dentro de un mismo elemento
+}
+
+% Paquetes de estructura y títulos
+\usepackage{fancyhdr} % Para encabezados y pies de página
+\usepackage{titling}  % Para personalizar el título
+\usepackage{tocloft}  % Para personalizar el índice
+\usepackage{titlesec} % Para ajustar los títulos de secciones
+
+% Paquetes de imágenes y gráficos
+\usepackage{graphicx} % Para insertar imágenes
+\usepackage{subcaption}
+\usepackage{caption}  % Para personalizar los captions de tablas y figuras
+\usepackage{tikz}     % Para gráficos y anotaciones
+\usetikzlibrary{calc} % Para cálculos geométricos en TikZ
+\usepackage{xcolor}
+\usepackage{multirow}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{array}
+
+% Paquetes matemáticos y unidades
+\usepackage{amsmath}  % Para las fórmulas matemáticas avanzadas
+\usepackage{amsfonts} % Para fuentes matemáticas adicionales
+\usepackage{amssymb}  % Para símbolos adicionales
+\usepackage{siunitx}
+\sisetup{output-decimal-marker = {.}, per-mode = symbol}
+
+% Paquetes de código
+\usepackage{listings}
+% Nota: minted requiere -shell-escape y pygmentize; se mantiene desactivado para compilación autónoma sin shell-escape
+% \usepackage{minted}
+
+% Enlaces (se recomienda cargarlo al final del preámbulo)
+\usepackage[hidelinks]{hyperref}
+
+% Rutas de búsqueda de figuras (autónomo con Imagenes/Logo_UPM.jpg + figuras/ y entrada/)
+\graphicspath{{./}{Imagenes/}{figuras/}}
+
+% Definición de colores
+\definecolor{bggray}{rgb}{0.95, 0.95, 0.95}      % Gris claro personalizado
+\definecolor{codeblue}{rgb}{0.0, 0.0, 1.0}       % Azul para el código
+\definecolor{commentgreen}{rgb}{0.0, 0.5, 0.0}   % Verde para los comentarios
+
+% Configuración de listings
+\lstset{
+    language=Python,
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{blue},
+    commentstyle=\color{green},
+    stringstyle=\color{purple},
+    frame=single,                  % Agrega un marco alrededor del código
+    numbers=left,                  % Números de línea a la izquierda
+    numberstyle=\tiny\color{gray}, % Estilo de los números de línea
+    stepnumber=1,                  % Coloca un número en cada línea
+    tabsize=4,                     % Tamaño del tabulado
+    showstringspaces=false         % No muestra espacios en las cadenas de texto
+}
+
+% Cambio de nombre del índice
+\renewcommand{\contentsname}{Índice}
+\addto\captionsspanish{\renewcommand{\contentsname}{Índice}}

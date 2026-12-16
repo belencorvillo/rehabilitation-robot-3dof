@@ -25,6 +25,10 @@ DIR_DATOS = DIR_CAPTURA / "datos"
 RUTA_SUJETOS = DIR_CAPTURA / "sujetos.json"
 SUJETOS = ["hombre", "mujer"]
 
+# Longitudes como fracción de la altura (Drillis y Contini, 1966; recogidas por Winter, 2009)
+PROP_BRAZO = 0.186       # hombro-codo
+PROP_ANTEBRAZO = 0.146   # codo-muñeca
+
 FS = 100.0            # frecuencia de la trayectoria de salida [Hz]
 F_CORTE = 5.0         # corte del filtro paso bajo [Hz]; el péndulo está por debajo de 1 Hz
 VIS_MIN = 0.5         # visibilidad mínima de hombro, codo y muñeca
@@ -47,13 +51,13 @@ def guardar_meta(carpeta: Path, meta: dict) -> None:
     (carpeta / "meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
-def leer_medidas(sujeto: str) -> tuple[float, float]:
-    """Longitudes medidas con cinta [m]: hombro-codo y codo-muñeca."""
-    datos = json.loads(RUTA_SUJETOS.read_text(encoding="utf-8"))[sujeto]
-    valores = [datos.get("hombro_codo_cm"), datos.get("codo_muneca_cm")]
-    if not all(isinstance(v, (int, float)) and 10 < v < 50 for v in valores):
-        raise ErrorToma(f"rellena hombro_codo_cm y codo_muneca_cm de '{sujeto}' en sujetos.json (en centímetros).")
-    return valores[0] / 100.0, valores[1] / 100.0
+def estimar_longitudes(sujeto: str) -> tuple[float, float, float]:
+    """Altura y longitudes hombro-codo y codo-muñeca [m], estimadas con la altura."""
+    altura = json.loads(RUTA_SUJETOS.read_text(encoding="utf-8"))[sujeto].get("altura_cm")
+    if not (isinstance(altura, (int, float)) and 120 < altura < 220):
+        raise ErrorToma(f"rellena altura_cm de '{sujeto}' en sujetos.json (en centímetros).")
+    h = altura / 100.0
+    return h, PROP_BRAZO * h, PROP_ANTEBRAZO * h
 
 
 def leer_crudo(ruta: Path) -> dict[str, np.ndarray]:
@@ -62,8 +66,7 @@ def leer_crudo(ruta: Path) -> dict[str, np.ndarray]:
     return {c: np.array([float(r[c]) if r[c] else np.nan for r in filas]) for c in filas[0]}
 
 
-def calcular(crudo: dict[str, np.ndarray], brazo_m: float, antebrazo_m: float, brazo: str,
-             metodo: str = "pose") -> tuple[dict, dict, list[str]]:
+def calcular(crudo: dict[str, np.ndarray], brazo_m: float, antebrazo_m: float, brazo: str) -> tuple[dict, dict, list[str]]:
     """Cálculo completo. Devuelve (columnas de salida, métricas, avisos)."""
     avisos = []
     t = crudo["tiempo_s"]
@@ -84,7 +87,7 @@ def calcular(crudo: dict[str, np.ndarray], brazo_m: float, antebrazo_m: float, b
         raise ErrorToma("queda menos de 1 s de datos fiables. Repite la toma o cambia --inicio y --fin.")
     pct_ok = 100.0 * ok.mean()
 
-    # 2. Escala con las longitudes medidas
+    # 2. Escala con las longitudes estimadas
     px_brazo, px_ante = float(np.median(d_brazo[ok])), float(np.median(d_ante[ok]))
     esc_brazo, esc_ante = brazo_m / px_brazo, antebrazo_m / px_ante
     escala = (brazo_m + antebrazo_m) / (px_brazo + px_ante)
@@ -100,7 +103,7 @@ def calcular(crudo: dict[str, np.ndarray], brazo_m: float, antebrazo_m: float, b
         if sentido != esperado:
             avisos.append(f"la persona mira al lado contrario del esperado para el brazo {brazo}: "
                           "comprueba --brazo y si la cámara entrega la imagen en espejo (--espejo)")
-    elif metodo == "pose":
+    else:
         avisos.append("no se aprecia hacia dónde mira la persona; se supone por el brazo indicado")
 
     # 4. Remuestreo uniforme y filtro de fase cero
@@ -143,8 +146,7 @@ def calcular(crudo: dict[str, np.ndarray], brazo_m: float, antebrazo_m: float, b
         ang_mano = np.rad2deg(np.arctan2(cruz_m, np.sum(u_ante * u_mano, axis=1)))
     else:
         ang_mano = np.full(len(tu), np.nan)
-        if metodo == "pose":
-            avisos.append("la mano no se ve bien: angulo_mano_deg queda vacío")
+        avisos.append("la mano no se ve bien: angulo_mano_deg queda vacío")
 
     vel = [np.gradient(x, 1.0 / FS) for x in (pendulo, ang_brazo, flexion)]
     columnas = dict(zip(CAMPOS, [
@@ -162,6 +164,7 @@ def calcular(crudo: dict[str, np.ndarray], brazo_m: float, antebrazo_m: float, b
     fps = (len(t) - 1) / (t[-1] - t[0])
     mov_hombro = float(max(np.ptp(M["hombro"][valido, 0]), np.ptp(M["hombro"][valido, 1])))
     metricas = {
+        "inicio_en_video_s": round(float(tu[0]), 4),
         "duracion_s": round(float(tu[-1] - tu[0]), 3),
         "muestras": len(tu),
         "fotogramas_validos_pct": round(float(pct_ok), 1),
@@ -187,8 +190,8 @@ def calcular(crudo: dict[str, np.ndarray], brazo_m: float, antebrazo_m: float, b
     if not valido.all():
         avisos.append("hay huecos sin datos (valido = 0): recorta con --inicio y --fin o repite la toma")
     if dif_escala > 10:
-        avisos.append(f"brazo y antebrazo dan escalas distintas ({dif_escala:.0f} %): revisa las medidas y "
-                      "que el brazo se mueva paralelo a la cámara")
+        avisos.append(f"brazo y antebrazo dan escalas distintas ({dif_escala:.0f} %): comprueba "
+                      "que el brazo se mueva paralelo a la cámara y que la detección siga al brazo")
     if mov_hombro > 0.08:
         avisos.append(f"el hombro se desplaza {100 * mov_hombro:.0f} cm durante la toma")
     if len(picos) < 2:
@@ -243,7 +246,7 @@ def procesar_toma(carpeta: Path, inicio: float | None = None, fin: float | None 
         raise ErrorToma(f"{carpeta.name} ya está procesada. Añade --rehacer para repetir el cálculo.")
     meta = json.loads(ruta_meta.read_text(encoding="utf-8"))
     sujeto = meta["captura"]["sujeto"]
-    brazo_m, antebrazo_m = leer_medidas(sujeto)
+    altura_m, brazo_m, antebrazo_m = estimar_longitudes(sujeto)
 
     crudo = leer_crudo(ruta_crudo)
     t = crudo["tiempo_s"]
@@ -251,8 +254,7 @@ def procesar_toma(carpeta: Path, inicio: float | None = None, fin: float | None 
     if dentro.sum() < 10:
         raise ErrorToma("el recorte deja menos de 10 fotogramas. Revisa --inicio y --fin.")
     columnas, metricas, avisos = calcular(
-        {k: x[dentro] for k, x in crudo.items()}, brazo_m, antebrazo_m, meta["captura"]["brazo"],
-        meta["deteccion"]["metodo"])
+        {k: x[dentro] for k, x in crudo.items()}, brazo_m, antebrazo_m, meta["captura"]["brazo"])
 
     with open(ruta_csv, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
@@ -261,8 +263,9 @@ def procesar_toma(carpeta: Path, inicio: float | None = None, fin: float | None 
             w.writerow([("" if np.isnan(x) else f"{x:.5f}") for x in fila[:-1]] + [int(fila[-1])])
     meta["procesado"] = {
         "recorte_s": [inicio, fin],
-        "hombro_codo_medido_m": brazo_m,
-        "codo_muneca_medido_m": antebrazo_m,
+        "altura_m": altura_m,
+        "hombro_codo_estimado_m": round(brazo_m, 4),
+        "codo_muneca_estimado_m": round(antebrazo_m, 4),
         "frecuencia_hz": FS,
         "filtro": f"Butterworth paso bajo {F_CORTE:g} Hz, fase cero",
         **metricas,
@@ -282,7 +285,7 @@ def procesar_toma(carpeta: Path, inicio: float | None = None, fin: float | None 
 
 def resumen() -> None:
     """Tabla con todas las tomas procesadas."""
-    print(f"{'sujeto':8}{'toma':9}{'dur [s]':>8}{'fps':>6}  {'método':11}{'fiable':>8}{'péndulo [°]':>16}{'codo [°]':>14}{'v máx':>7}{'osc':>5}  avisos")
+    print(f"{'sujeto':8}{'toma':9}{'dur [s]':>8}{'fps':>6}{'fiable':>8}{'péndulo [°]':>16}{'codo [°]':>14}{'v máx':>7}{'osc':>5}  avisos")
     for s in SUJETOS:
         for ruta in sorted((DIR_DATOS / s).glob("toma_*/meta.json")):
             m = json.loads(ruta.read_text(encoding="utf-8"))
@@ -291,7 +294,7 @@ def resumen() -> None:
                 print(f"{s:8}{ruta.parent.name:9}  sin procesar")
                 continue
             r = lambda n: f"{q[n][0]:.0f} a {q[n][1]:.0f}"
-            print(f"{s:8}{ruta.parent.name:9}{q['duracion_s']:8.1f}{m['captura']['fps_real']:6.0f}  {m['deteccion']['metodo']:11}"
+            print(f"{s:8}{ruta.parent.name:9}{q['duracion_s']:8.1f}{m['captura']['fps_real']:6.0f}"
                   f"{q['fotogramas_validos_pct']:7.0f}%{r('angulo_pendulo_deg'):>16}{r('angulo_codo_deg'):>14}"
                   f"{q['velocidad_muneca_max_m_s']:7.2f}{q['oscilaciones']:5d}  {len(q['avisos'])}")
 

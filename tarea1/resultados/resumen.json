@@ -1,0 +1,75 @@
+{
+  "config": {
+    "toma_hombre": 1,
+    "toma_mujer": 6,
+    "fuente": "ambos",
+    "anchura_max_m": 0.6,
+    "factor_periodo": 2.0,
+    "ciclos": 3,
+    "pronosupinacion_deg": 0.0,
+    "margen_m": 0.05
+  },
+  "sujeto_dimensionante": "hombre",
+  "factor_amplitud": 0.8854,
+  "periodo_capturado_s": 2.7475,
+  "periodo_s": 5.495,
+  "duracion_s": 27.475,
+  "alcance_brazo_m": {
+    "hombre": 0.6716,
+    "mujer": 0.6292
+  },
+  "posturas": {
+    "inicial": {
+      "t_s": 0.0,
+      "x_m": 0.0,
+      "z_m": -0.649
+    },
+    "delante": {
+      "t_s": 6.815,
+      "x_m": 0.241,
+      "z_m": -0.5959
+    },
+    "atras": {
+      "t_s": 9.715,
+      "x_m": -0.3589,
+      "z_m": -0.5512
+    },
+    "final": {
+      "t_s": 27.475,
+      "x_m": 0.0,
+      "z_m": -0.649
+    }
+  },
+  "requisitos": {
+    "hombre": {
+      "velocidad_max_m_s": 0.3848,
+      "aceleracion_max_m_s2": 0.643,
+      "vel_pronosupinacion_max_rad_s": 0.0,
+      "acel_pronosupinacion_max_rad_s2": 0.0
+    },
+    "mujer": {
+      "velocidad_max_m_s": 0.3606,
+      "aceleracion_max_m_s2": 0.6025,
+      "vel_pronosupinacion_max_rad_s": 0.0,
+      "acel_pronosupinacion_max_rad_s2": 0.0
+    }
+  },
+  "volumen_necesario": {
+    "x_m": [
+      -0.409,
+      0.291
+    ],
+    "y_m": [
+      -0.05,
+      0.05
+    ],
+    "z_m": [
+      -0.6991,
+      -0.4663
+    ],
+    "area_sagital_m2": 0.1231,
+    "volumen_litros": 12.31
+  },
+  "error_derivadas": 4.149331851091355e-05,
+  "error_ajuste_fourier_deg": 0.6365
+}

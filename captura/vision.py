@@ -1,8 +1,6 @@
 """Detección del brazo en vídeo. La usa capturar.py.
 
-Dos métodos, que se pueden aplicar al mismo vídeo limpio:
-  - pose:        MediaPipe localiza las articulaciones. No necesita preparar nada.
-  - marcadores:  sigue tres pegatinas de color (hombro, codo y muñeca) señaladas con un clic.
+MediaPipe localiza directamente las articulaciones, sin preparar nada.
 
 Aquí solo se trabaja en píxeles. La conversión a metros y los ángulos están en procesar.py.
 """
@@ -110,105 +108,6 @@ class DetectorPose:
     def __exit__(self, *_):
         with _sin_mensajes_internos():
             self._detector.close()
-
-
-class DetectorMarcadores:
-    """Sigue tres marcadores de color a partir de su posición en el primer fotograma."""
-
-    TOL_COLOR = 22.0   # distancia máxima de color en el plano a-b de CIELAB
-    TOL_LUZ = 70.0     # diferencia máxima de luminosidad
-
-    def __init__(self, primer_frame: np.ndarray, centros: dict[str, tuple[int, int]]):
-        self.descripcion = "Marcadores de color con seguimiento en CIELAB"
-        self.radio = max(30.0, 0.07 * primer_frame.shape[0])  # radio de búsqueda [px]
-        lab = cv2.cvtColor(primer_frame, cv2.COLOR_BGR2LAB).astype(np.float32)
-        self._estado = {}
-        for n, (x, y) in centros.items():
-            zona = lab[max(y - 3, 0):y + 4, max(x - 3, 0):x + 4].reshape(-1, 3)
-            color = np.median(zona, axis=0)
-            mascara = self._mascara(lab, color)
-            _, etiquetas, stats, _ = cv2.connectedComponentsWithStats(mascara)
-            area = float(stats[etiquetas[y, x], cv2.CC_STAT_AREA]) if etiquetas[y, x] else 100.0
-            if mascara.sum() > 3 * area or area > 0.02 * mascara.size:
-                print(f"[!] El color del marcador de {n} se repite en la escena: puede perderse. "
-                      "Usa otro color que no haya en la ropa ni en el fondo.")
-            self._estado[n] = {"color": color, "area": area, "pos": np.array([x, y], float),
-                               "vel": np.zeros(2), "perdidos": 0}
-
-    def _mascara(self, lab: np.ndarray, color: np.ndarray) -> np.ndarray:
-        dif = lab - color
-        m = (np.hypot(dif[..., 1], dif[..., 2]) < self.TOL_COLOR) & (np.abs(dif[..., 0]) < self.TOL_LUZ)
-        return cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
-
-    def detectar(self, frame_bgr: np.ndarray, t_s: float) -> dict[str, tuple[float, float, float]] | None:
-        alto, ancho = frame_bgr.shape[:2]
-        salida = {}
-        for n, e in self._estado.items():
-            # Se busca alrededor de la posición prevista; si se pierde, la zona crece hasta toda la imagen.
-            previsto = e["pos"] + (e["vel"] if e["perdidos"] == 0 else 0)
-            r = self.radio * 2.0 ** min(e["perdidos"], 6)
-            x0, x1 = int(max(previsto[0] - r, 0)), int(min(previsto[0] + r + 1, ancho))
-            y0, y1 = int(max(previsto[1] - r, 0)), int(min(previsto[1] + r + 1, alto))
-            hallado = None
-            if x1 - x0 > 4 and y1 - y0 > 4:
-                lab = cv2.cvtColor(frame_bgr[y0:y1, x0:x1], cv2.COLOR_BGR2LAB).astype(np.float32)
-                num, _, stats, centros = cv2.connectedComponentsWithStats(self._mascara(lab, e["color"]))
-                # El tamaño descarta ruido, ropa y objetos parecidos. Durante el seguimiento se admiten manchas
-                # pequeñas, porque la pegatina se ve borrosa al moverse rápido; para recuperarla se exige más.
-                minimo = 0.02 if e["perdidos"] == 0 else 0.15
-                candidatos = [i for i in range(1, num) if stats[i, cv2.CC_STAT_AREA] >= 12
-                              and minimo < stats[i, cv2.CC_STAT_AREA] / e["area"] < 4.0]
-                if candidatos:
-                    # La mancha más cercana a la posición prevista y de tamaño más parecido al del marcador
-                    def nota(i):
-                        d = np.hypot(centros[i][0] + x0 - previsto[0], centros[i][1] + y0 - previsto[1])
-                        return -((d / r) ** 2) - 0.3 * np.log(stats[i, cv2.CC_STAT_AREA] / e["area"]) ** 2
-                    hallado = centros[max(candidatos, key=nota)] + (x0, y0)
-            if hallado is None:
-                e["perdidos"] += 1
-                continue
-            e["vel"] = hallado - e["pos"] if e["perdidos"] == 0 else np.zeros(2)
-            e["pos"], e["perdidos"] = hallado, 0
-            salida[n] = (float(hallado[0]), float(hallado[1]), 1.0)
-        return salida or None
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *_):
-        pass
-
-
-def elegir_marcadores(frame: np.ndarray) -> dict[str, tuple[int, int]]:
-    """Pide un clic sobre cada marcador en el primer fotograma."""
-    nombres, centros = ["hombro", "codo", "muneca"], {}
-    ventana = "Clic en HOMBRO, CODO y MUNECA   [R] repetir  [Enter] aceptar"
-
-    def clic(evento, x, y, *_):
-        if evento == cv2.EVENT_LBUTTONDOWN and len(centros) < 3:
-            centros[nombres[len(centros)]] = (x, y)
-
-    cv2.namedWindow(ventana)
-    cv2.setMouseCallback(ventana, clic)
-    try:
-        while True:
-            img = frame.copy()
-            texto = f"Clic en: {nombres[len(centros)]}" if len(centros) < 3 else "[Enter] aceptar   [R] repetir"
-            cv2.putText(img, texto, (12, 32), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (0, 0, 0), 5, cv2.LINE_AA)
-            cv2.putText(img, texto, (12, 32), cv2.FONT_HERSHEY_SIMPLEX, 0.9, BLANCO, 2, cv2.LINE_AA)
-            for n, c in centros.items():
-                cv2.drawMarker(img, c, BLANCO, cv2.MARKER_CROSS, 26, 2)
-                cv2.putText(img, n, (c[0] + 16, c[1] - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.7, BLANCO, 2, cv2.LINE_AA)
-            cv2.imshow(ventana, img)
-            tecla = cv2.waitKey(20) & 0xFF
-            if tecla in (ord("r"), ord("R")):
-                centros.clear()
-            elif tecla in (13, 10) and len(centros) == 3:
-                return dict(centros)
-            if tecla == 27 or cv2.getWindowProperty(ventana, cv2.WND_PROP_VISIBLE) < 1:
-                raise SystemExit("[*] Marcado cancelado. El vídeo limpio está guardado; impórtalo con --video.")
-    finally:
-        cv2.destroyAllWindows()
 
 
 class EscritorVideo:

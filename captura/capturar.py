@@ -2,7 +2,6 @@
 
     python capturar.py --sujeto hombre                    graba con la cámara
     python capturar.py --sujeto mujer --video movil.mp4   usa un vídeo ya grabado
-    ... --metodo marcadores                               sigue pegatinas de color en vez de MediaPipe
 
 Mientras se graba solo se guarda el vídeo limpio. La detección se hace después, fotograma a
 fotograma, para que un ordenador lento no pierda muestras.
@@ -24,8 +23,7 @@ from pathlib import Path
 import cv2
 
 import procesar
-from vision import (DetectorMarcadores, DetectorPose, EscritorVideo, detectar_video, dibujar_brazo,
-                    elegir_marcadores)
+from vision import DetectorPose, EscritorVideo, detectar_video, dibujar_brazo
 
 VENTANA = "Captura - [G] grabar/terminar   [Q] salir"
 
@@ -125,8 +123,7 @@ def grabar(args) -> tuple[Path, list[float]] | None:
                     time.sleep(0.02)
                     continue
                 frame = camara.ultimo
-                # Con marcadores no se dibuja nada en directo: se señalan al terminar.
-                puntos = detector.detectar(frame, time.perf_counter() - t0) if args.metodo == "pose" else None
+                puntos = detector.detectar(frame, time.perf_counter() - t0)
                 vista = dibujar_brazo(frame, puntos)
                 if camara.grabando:
                     dur = camara.tiempos[-1] - camara.tiempos[0] if camara.tiempos else 0.0
@@ -185,8 +182,6 @@ def main() -> None:
     p.add_argument("--sujeto", required=True, choices=procesar.SUJETOS)
     p.add_argument("--brazo", default="derecho", choices=["derecho", "izquierdo"],
                    help="brazo que se mueve, el más cercano a la cámara (por defecto: derecho)")
-    p.add_argument("--metodo", default="pose", choices=["pose", "marcadores"],
-                   help="pose: MediaPipe. marcadores: tres pegatinas de color (por defecto: pose)")
     p.add_argument("--video", help="vídeo ya grabado, en lugar de la cámara")
     p.add_argument("--nota", default="", help="comentario que se guarda con la toma")
     p.add_argument("--cam", type=int, default=0, help="número de cámara")
@@ -234,14 +229,10 @@ def main() -> None:
     }
     procesar.guardar_meta(carpeta, meta)
 
-    if args.metodo == "pose":
-        detector = DetectorPose(args.brazo, "heavy")
-    else:
-        detector = DetectorMarcadores(primer_frame, elegir_marcadores(primer_frame))
+    detector = DetectorPose(args.brazo, "heavy")
     detectados = detectar_video(video, tiempos, detector, carpeta / "crudo.csv", carpeta / "video_dibujos.mp4")
     meta["deteccion"] = {
-        "metodo": args.metodo,
-        "detalle": detector.descripcion,
+        "detector": detector.descripcion,
         "fotogramas_con_brazo": detectados,
     }
     procesar.guardar_meta(carpeta, meta)

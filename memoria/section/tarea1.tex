@@ -1,0 +1,208 @@
+% Las cifras salen de generado/tarea1.tex, que escribe tarea1/tarea1.py. Aquí solo se edita el texto.
+\section{Definición de la tarea y análisis del espacio de trabajo (Tarea 1)}
+\label{sec:tarea1}
+
+El robot debe reproducir un movimiento de rehabilitación que sea útil para el paciente y realizable con tres grados de libertad. En esta sección se elige ese movimiento, se mide en dos personas y se obtienen de él la trayectoria de referencia, el volumen de trabajo y los requisitos de velocidad y aceleración que usarán las demás tareas.
+
+\subsection{Selección de la tarea}
+
+Se elige el \textbf{ejercicio pendular de Codman}~\cite{codman1934}. El paciente inclina el tronco, apoya la mano sana y deja colgar el brazo afectado, que oscila con suavidad. Es un ejercicio habitual en las primeras semanas de recuperación del hombro~\cite{aaos}.
+
+El enunciado propone como ejemplos actividades de la vida diaria, como beber o peinarse. El péndulo es un ejercicio previo a ellas: ayuda a recuperar la movilidad del hombro que esas actividades necesitan. Se prefiere por tres motivos:
+\begin{itemize}
+    \item \textbf{Exige poco esfuerzo muscular.} Ellsworth et~al.~\cite{ellsworth2006} midieron durante el ejercicio una activación media del \SI{6}{\percent} de la contracción voluntaria máxima en el deltoides, del \SI{7}{\percent} en el infraespinoso y del \SI{17}{\percent} en el conjunto de supraespinoso y trapecio superior.
+    \item \textbf{Un robot aporta algo que el ejercicio libre no tiene.} En el mismo estudio, a los pacientes con patología les costó más relajar el supraespinoso y el trapecio. Un robot puede guiar el brazo con amplitud y ritmo controlados y repetir el mismo movimiento en cada sesión, dos ventajas reconocidas de la rehabilitación robótica~\cite{krebs1998,maciejasz2014}.
+    \item \textbf{Encaja con la arquitectura pedida.} El movimiento es casi plano y el paciente solo necesita sujetar una empuñadura, como corresponde a un robot de efector final.
+\end{itemize}
+
+De las variantes del ejercicio (circular, lateral y hacia delante y atrás) se trabaja con la oscilación hacia delante y hacia atrás, contenida en el plano sagital.
+
+\subsection{Captura del movimiento}
+
+Se grabó a un hombre y a una mujer, que no son pacientes, mientras hacían el ejercicio con el brazo derecho. Se usó una cámara fija situada de lado, a 30~fotogramas por segundo y $1280\times720$ píxeles. Las posiciones del hombro, el codo y la muñeca se obtuvieron en cada fotograma con el estimador de postura de MediaPipe, basado en BlazePose~\cite{bazarevsky2020}. La Figura~\ref{fig:t1_capturas} muestra tres instantes de cada persona.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[t]{0.31\textwidth}\centering\includegraphics[width=\textwidth]{t1_hombre_atras.jpg}\caption{Hombre, atrás}\end{subfigure}\hfill
+    \begin{subfigure}[t]{0.31\textwidth}\centering\includegraphics[width=\textwidth]{t1_hombre_centro.jpg}\caption{Hombre, centro}\end{subfigure}\hfill
+    \begin{subfigure}[t]{0.31\textwidth}\centering\includegraphics[width=\textwidth]{t1_hombre_delante.jpg}\caption{Hombre, delante}\end{subfigure}
+
+    \vspace{0.2cm}
+    \begin{subfigure}[t]{0.31\textwidth}\centering\includegraphics[width=\textwidth]{t1_mujer_atras.jpg}\caption{Mujer, atrás}\end{subfigure}\hfill
+    \begin{subfigure}[t]{0.31\textwidth}\centering\includegraphics[width=\textwidth]{t1_mujer_centro.jpg}\caption{Mujer, centro}\end{subfigure}\hfill
+    \begin{subfigure}[t]{0.31\textwidth}\centering\includegraphics[width=\textwidth]{t1_mujer_delante.jpg}\caption{Mujer, delante}\end{subfigure}
+    \caption{Detección del brazo en un ciclo de cada persona. La línea amarilla fina es la estela de la muñeca.}
+    \label{fig:t1_capturas}
+\end{figure}
+
+El procesado es el mismo para las dos personas:
+\begin{enumerate}
+    \item Se filtran las posiciones con un filtro Butterworth paso bajo de \SI{5}{\hertz} sin desfase y se remuestrean a \SI{100}{\hertz}.
+    \item Se calculan dos ángulos: el del brazo respecto a la vertical, $\alpha$, que es \SI{0}{\degree} cuando cuelga y positivo hacia delante, y la flexión del codo, $\beta$, que es \SI{0}{\degree} en extensión.
+    \item Se divide la grabación en ciclos, de un máximo hacia delante al siguiente, y se promedian. Se descartan los ciclos cuya amplitud o duración se aparta más de un \SI{30}{\percent} de la mediana.
+\end{enumerate}
+
+Las longitudes del brazo no se midieron. Se estimaron a partir de la altura $H$ con proporciones antropométricas~\cite{drillis1966,winter2009}: $L_b = 0.186\,H$ para hombro--codo y $L_a = 0.146\,H$ para codo--muñeca. El centro de la empuñadura se supone a media mano de la muñeca, $L_m = 0.054\,H$, y alineado con el antebrazo. Su posición respecto al hombro es
+\begin{equation}
+    x = L_b\sin\alpha + (L_a+L_m)\sin(\alpha+\beta), \qquad
+    z = -L_b\cos\alpha - (L_a+L_m)\cos(\alpha+\beta),
+    \label{eq:t1_empunadura}
+\end{equation}
+con $X$ hacia delante del paciente, $Z$ hacia arriba y el origen en el hombro. La Tabla~\ref{tab:t1_captura} resume los resultados y la Figura~\ref{fig:t1_ciclo} muestra los ciclos medios.
+
+\begin{table}[H]
+    \centering
+    \caption{Movimiento capturado. Los valores inferiores corresponden al ciclo medio de cada persona.}
+    \label{tab:t1_captura}
+    \begin{tabular}{@{}lcc@{}}
+        \toprule
+        & \textbf{Hombre} & \textbf{Mujer} \\
+        \midrule
+        Altura [\si{\meter}] & \AlturaHombre & \AlturaMujer \\
+        Hombro--codo, $L_b$ [\si{\meter}] & \BrazoHombre & \BrazoMujer \\
+        Codo--muñeca, $L_a$ [\si{\meter}] & \AntebrazoHombre & \AntebrazoMujer \\
+        Muñeca--empuñadura, $L_m$ [\si{\meter}] & \AgarreHombre & \AgarreMujer \\
+        Duración de la toma [\si{\second}] & \DuracionHombre & \DuracionMujer \\
+        Fotogramas con detección fiable [\si{\percent}] & \FiableHombre & \FiableMujer \\
+        Ciclos promediados & \CiclosHombre & \CiclosMujer \\
+        \midrule
+        Periodo [\si{\second}] & \PeriodoHombre & \PeriodoMujer \\
+        Ángulo hombro--empuñadura [\si{\degree}] & \PenduloHombre & \PenduloMujer \\
+        Flexión del codo [\si{\degree}] & \CodoHombre & \CodoMujer \\
+        Barrido horizontal de la empuñadura [\si{\meter}] & \AnchoHombre & \AnchoMujer \\
+        Velocidad máxima de la empuñadura [\si{\meter\per\second}] & \VelHombre & \VelMujer \\
+        Aceleración máxima de la empuñadura [\si{\meter\per\second\squared}] & \AcelHombre & \AcelMujer \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{t1_ciclo_medio.pdf}
+    \caption{Ciclo medio del brazo y del codo. La banda es $\pm$ una desviación típica entre ciclos y la línea discontinua, el ciclo de referencia a amplitud plena.}
+    \label{fig:t1_ciclo}
+\end{figure}
+
+Las dos personas no oscilan igual. El hombre lleva el brazo más hacia atrás, mientras que la mujer lo lleva más hacia delante y flexiona más el codo. Por eso la referencia no copia una sola toma.
+
+\subsection{Posiciones inicial y final}
+
+El ejercicio empieza y termina en la misma postura de reposo: la empuñadura justo debajo del hombro y el codo con su flexión media. Así el paciente puede agarrar y soltar la empuñadura con el brazo colgando y en reposo. La Tabla~\ref{tab:t1_posturas} recoge esa postura y los dos extremos del recorrido.
+
+\begin{table}[H]
+    \centering
+    \caption{Posturas de la referencia, con las dimensiones \DeDimensionante{} y respecto al hombro. De cada extremo se da el primer instante en que se alcanza el máximo.}
+    \label{tab:t1_posturas}
+    \begin{tabular}{@{}lccccc@{}}
+        \toprule
+        \textbf{Postura} & $t$ [\si{\second}] & $x$ [\si{\meter}] & $z$ [\si{\meter}] & $\alpha$ [\si{\degree}] & $\beta$ [\si{\degree}] \\
+        \midrule
+        Inicial & \FilaInicial \\
+        Extremo delantero & \FilaDelante \\
+        Extremo trasero & \FilaAtras \\
+        Final & \FilaFinal \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Trayectoria de referencia}
+
+La referencia parte de \TextoFuente. Cada ángulo se expresa como una serie de Fourier $F(\varphi)$ de \Armonicos{} armónicos. El error cuadrático medio del ajuste no supera \SI{\ErrorFourier}{\degree} y la curva resultante tiene derivadas continuas, por lo que no transmite tirones al paciente.
+
+\paragraph{Amplitud.} La guía de la American Academy of Orthopaedic Surgeons indica círculos de 1 a 2~pies de ancho, unos \SIrange{30}{60}{\centi\meter}~\cite{aaos}. Se toma su valor superior como límite del barrido horizontal. Además, los péndulos grandes activan más el supraespinoso que los pequeños~\cite{long2010}, lo que aconseja no exceder esa amplitud. \TextoAmplitud
+
+\paragraph{Ritmo.} El periodo medio capturado es de \SI{\PeriodoCapturado}{\second}. La referencia lo multiplica por \FactorPeriodo{} y queda en $T=\SI{\PeriodoRef}{\second}$. Es una decisión de diseño conservadora, no un valor clínico: a igual recorrido, la velocidad baja en proporción al periodo y la aceleración, con su cuadrado.
+
+\paragraph{Arranque y parada.} El movimiento crece durante un ciclo, se mantiene \NumCiclos{} ciclos a amplitud plena y decrece durante otro. Para cada ángulo $q\in\{\alpha,\beta\}$, con valor de reposo $q_0$,
+\begin{equation}
+    q(t) = q_0 + A\,w(t)\,\bigl[F(\varphi(t)) - q_0\bigr], \qquad \varphi(t) = \frac{2\pi t}{T} + \varphi_0 .
+    \label{eq:t1_referencia}
+\end{equation}
+La función $w$ sube de 0 a 1 en el primer ciclo con el polinomio $10\tau^3-15\tau^4+6\tau^5$, donde $\tau=t/T$, y baja de forma simétrica en el último. Así, la velocidad y la aceleración son nulas al empezar y al acabar.
+
+\paragraph{Pronosupinación.} \TextoPronosup
+
+La referencia dura \SI{\DuracionRef}{\second} y se muestra en la Figura~\ref{fig:t1_referencia}. Se calcula para las dos personas con los mismos ángulos y las longitudes de cada una, en pasos de \SI{\PasoMs}{\milli\second}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{t1_referencia.pdf}
+    \caption{Posición, velocidad y aceleración de referencia de la empuñadura, con las dimensiones \DeDimensionante.}
+    \label{fig:t1_referencia}
+\end{figure}
+
+\subsection{Volumen de trabajo necesario}
+
+El volumen debe contener la referencia de las dos personas. Se calcula la envolvente convexa de ambas trayectorias en el plano sagital y se amplía \SI{\MargenCm}{\centi\meter} en todas las direcciones para absorber errores de colocación del paciente. Ese mismo margen se aplica a cada lado del plano. El resultado está en la Tabla~\ref{tab:t1_volumen} y la Figura~\ref{fig:t1_volumen}.
+
+\begin{table}[H]
+    \centering
+    \caption{Volumen de trabajo necesario, respecto al hombro del paciente.}
+    \label{tab:t1_volumen}
+    \begin{tabular}{@{}lc@{}}
+        \toprule
+        \textbf{Magnitud} & \textbf{Valor} \\
+        \midrule
+        $X$, hacia delante [\si{\meter}] & \VolX \\
+        $Y$, lateral [\si{\meter}] & \VolY \\
+        $Z$, hacia arriba [\si{\meter}] & \VolZ \\
+        Área en el plano sagital [\si{\meter\squared}] & \VolArea \\
+        Volumen [\si{\liter}] & \VolLitros \\
+        \midrule
+        Distancia hombro--empuñadura, sin margen [\si{\meter}] & \VolRadio \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{t1_volumen.pdf}
+    \caption{Zona de trabajo necesaria en el plano sagital. Las líneas finas son los movimientos capturados y las gruesas, la referencia.}
+    \label{fig:t1_volumen}
+\end{figure}
+
+Los movimientos capturados salen en parte de la zona necesaria. Es intencionado, porque la referencia limita la amplitud y promedia a las dos personas. La posición de la base del robot respecto al hombro se fijará en el diseño cinemático.
+
+\subsection{Requisitos de velocidad y aceleración}
+
+Las velocidades y aceleraciones se obtienen derivando de forma analítica las ecuaciones~\eqref{eq:t1_empunadura} y~\eqref{eq:t1_referencia}. La Tabla~\ref{tab:t1_requisitos} recoge los máximos para cada persona.
+
+\begin{table}[H]
+    \centering
+    \caption{Requisitos de la empuñadura para la referencia elegida.}
+    \label{tab:t1_requisitos}
+    \begin{tabular}{@{}lcc@{}}
+        \toprule
+        & \textbf{Hombre} & \textbf{Mujer} \\
+        \midrule
+        Ángulo hombro--empuñadura [\si{\degree}] & \RefPenduloHombre & \RefPenduloMujer \\
+        Barrido horizontal [\si{\meter}] & \RefAnchoHombre & \RefAnchoMujer \\
+        Velocidad máxima [\si{\meter\per\second}] & \RefVelHombre & \RefVelMujer \\
+        Aceleración máxima [\si{\meter\per\second\squared}] & \RefAcelHombre & \RefAcelMujer \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+El robot debe alcanzar, por tanto, al menos \SI{\VelMax}{\meter\per\second} y \SI{\AcelMax}{\meter\per\second\squared} en la empuñadura. La Tabla~\ref{tab:t1_variantes} muestra cuánto cambiarían estas cifras con otro ritmo. Con el ritmo capturado, la exigencia sería bastante mayor.
+
+\begin{table}[H]
+    \centering
+    \caption{Efecto del ritmo sobre los requisitos, con la amplitud de la referencia y las dimensiones \DeDimensionante.}
+    \label{tab:t1_variantes}
+    \begin{tabular}{@{}cccc@{}}
+        \toprule
+        \textbf{Factor} & $T$ [\si{\second}] & $v_{\max}$ [\si{\meter\per\second}] & $a_{\max}$ [\si{\meter\per\second\squared}] \\
+        \midrule
+        \FilasVariantes
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Limitaciones}
+
+\begin{itemize}
+    \item La muestra es pequeña: una toma por persona, con \CiclosHombre{} ciclos del hombre y \CiclosMujer{} de la mujer. Describe el movimiento de estas dos personas, no el de una población.
+    \item La cámara no estaba totalmente perpendicular al movimiento. La escala que se deduce del brazo y la que se deduce del antebrazo difieren un \SI{\EscalaHombre}{\percent} en el hombre y un \SI{\EscalaMujer}{\percent} en la mujer. Por eso la posición se reconstruye con los ángulos y las longitudes estimadas, aunque los ángulos conservan parte del error de perspectiva.
+    \item Las longitudes proceden de la altura. Un error en ellas se traslada en la misma proporción a las distancias, velocidades y aceleraciones.
+    \item Los participantes inclinaron el tronco menos de lo que indica la guía clínica, \SI{90}{\degree}~\cite{aaos}, y no son pacientes. El recorrido y el ritmo deben ajustarse a cada paciente con criterio clínico.
+\end{itemize}
