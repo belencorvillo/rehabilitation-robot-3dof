@@ -1,10 +1,11 @@
 {
-  "toma_hombre": 1,
-  "toma_mujer": 6,
+  "tomas_hombre": [2, 3, 5],
+  "tomas_mujer": [12, 13, 14],
   "fuente": "ambos",
   "anchura_max_m": 0.60,
   "factor_periodo": 2.0,
   "ciclos": 3,
-  "pronosupinacion_deg": 0.0,
+  "q3_delante_deg": -50,
+  "q3_atras_deg": 50,
   "margen_m": 0.05
 }

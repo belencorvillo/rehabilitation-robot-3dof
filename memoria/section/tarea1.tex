@@ -19,7 +19,7 @@ De las variantes del ejercicio (circular, lateral y hacia delante y atrás) se t
 
 \subsection{Captura del movimiento}
 
-Se grabó a un hombre y a una mujer, que no son pacientes, mientras hacían el ejercicio con el brazo derecho. Se usó una cámara fija situada de lado, a 30~fotogramas por segundo y $1280\times720$ píxeles. Las posiciones del hombro, el codo y la muñeca se obtuvieron en cada fotograma con el estimador de postura de MediaPipe, basado en BlazePose~\cite{bazarevsky2020}. La Figura~\ref{fig:t1_capturas} muestra tres instantes de cada persona.
+Se grabó a un hombre y a una mujer, que no son pacientes, mientras hacían el ejercicio con el brazo derecho. De cada persona se usan tres tomas. Se usó una cámara fija situada de lado, a 30~fotogramas por segundo y $1280\times720$ píxeles. Las posiciones del hombro, el codo y la muñeca se obtuvieron en cada fotograma con el estimador de postura de MediaPipe, basado en BlazePose~\cite{bazarevsky2020}. La Figura~\ref{fig:t1_capturas} muestra tres instantes de cada persona.
 
 \begin{figure}[H]
     \centering
@@ -39,7 +39,7 @@ El procesado es el mismo para las dos personas:
 \begin{enumerate}
     \item Se filtran las posiciones con un filtro Butterworth paso bajo de \SI{5}{\hertz} sin desfase y se remuestrean a \SI{100}{\hertz}.
     \item Se calculan dos ángulos: el del brazo respecto a la vertical, $\alpha$, que es \SI{0}{\degree} cuando cuelga y positivo hacia delante, y la flexión del codo, $\beta$, que es \SI{0}{\degree} en extensión.
-    \item Se divide la grabación en ciclos, de un máximo hacia delante al siguiente, y se promedian. Se descartan los ciclos cuya amplitud o duración se aparta más de un \SI{30}{\percent} de la mediana.
+    \item Se divide la grabación en ciclos, de un máximo hacia delante al siguiente, y se promedian los de las tres tomas de cada persona. Se descartan los ciclos cuya amplitud o duración se aparta más de un \SI{30}{\percent} de la mediana.
 \end{enumerate}
 
 Las longitudes del brazo no se midieron. Se estimaron a partir de la altura $H$ con proporciones antropométricas~\cite{drillis1966,winter2009}: $L_b = 0.186\,H$ para hombro--codo y $L_a = 0.146\,H$ para codo--muñeca. El centro de la empuñadura se supone a media mano de la muñeca, $L_m = 0.054\,H$, y alineado con el antebrazo. Su posición respecto al hombro es
@@ -62,12 +62,13 @@ con $X$ hacia delante del paciente, $Z$ hacia arriba y el origen en el hombro. L
         Hombro--codo, $L_b$ [\si{\meter}] & \BrazoHombre & \BrazoMujer \\
         Codo--muñeca, $L_a$ [\si{\meter}] & \AntebrazoHombre & \AntebrazoMujer \\
         Muñeca--empuñadura, $L_m$ [\si{\meter}] & \AgarreHombre & \AgarreMujer \\
-        Duración de la toma [\si{\second}] & \DuracionHombre & \DuracionMujer \\
-        Fotogramas con detección fiable [\si{\percent}] & \FiableHombre & \FiableMujer \\
+        Duración total de las tomas [\si{\second}] & \DuracionHombre & \DuracionMujer \\
+        Fotogramas fiables en la peor toma [\si{\percent}] & \FiableHombre & \FiableMujer \\
+        Tomas & \NumTomasHombre & \NumTomasMujer \\
         Ciclos promediados & \CiclosHombre & \CiclosMujer \\
         \midrule
         Periodo [\si{\second}] & \PeriodoHombre & \PeriodoMujer \\
-        Ángulo hombro--empuñadura [\si{\degree}] & \PenduloHombre & \PenduloMujer \\
+        Ángulo hombro--muñeca [\si{\degree}] & \PenduloHombre & \PenduloMujer \\
         Flexión del codo [\si{\degree}] & \CodoHombre & \CodoMujer \\
         Barrido horizontal de la empuñadura [\si{\meter}] & \AnchoHombre & \AnchoMujer \\
         Velocidad máxima de la empuñadura [\si{\meter\per\second}] & \VelHombre & \VelMujer \\
@@ -83,19 +84,19 @@ con $X$ hacia delante del paciente, $Z$ hacia arriba y el origen en el hombro. L
     \label{fig:t1_ciclo}
 \end{figure}
 
-Las dos personas no oscilan igual. El hombre lleva el brazo más hacia atrás, mientras que la mujer lo lleva más hacia delante y flexiona más el codo. Por eso la referencia no copia una sola toma.
+Las dos personas no oscilan igual. La mujer hace un recorrido más amplio y lento, con el codo casi extendido. El hombre se mueve más deprisa y flexiona más el codo al llevar el brazo hacia delante. Por eso la referencia no copia a una sola persona.
 
 \subsection{Posiciones inicial y final}
 
-El ejercicio empieza y termina en la misma postura de reposo: la empuñadura justo debajo del hombro y el codo con su flexión media. Así el paciente puede agarrar y soltar la empuñadura con el brazo colgando y en reposo. La Tabla~\ref{tab:t1_posturas} recoge esa postura y los dos extremos del recorrido.
+El ejercicio empieza y termina en la misma postura de reposo: la muñeca en la misma vertical que el hombro, el codo con su flexión media y la palma de la mano paralela a la pierna. Así el paciente puede agarrar y soltar la empuñadura con el brazo colgando y en reposo. Como el codo no está extendido, la mano queda ligeramente por delante de esa vertical. La Tabla~\ref{tab:t1_posturas} recoge esa postura y los dos extremos del recorrido. El ángulo $\theta$ es el de la recta hombro--muñeca respecto a la vertical y $q_3$, el giro de la empuñadura que se define en la Sección~\ref{sec:t1_referencia}.
 
 \begin{table}[H]
     \centering
-    \caption{Posturas de la referencia, con las dimensiones \DeDimensionante{} y respecto al hombro. De cada extremo se da el primer instante en que se alcanza el máximo.}
+    \caption{Posturas de la referencia, con las dimensiones \DeDimensionante. Las coordenadas son las de la empuñadura respecto al hombro. De cada extremo se da el primer instante en que se alcanza el máximo.}
     \label{tab:t1_posturas}
-    \begin{tabular}{@{}lccccc@{}}
+    \begin{tabular}{@{}lccccccc@{}}
         \toprule
-        \textbf{Postura} & $t$ [\si{\second}] & $x$ [\si{\meter}] & $z$ [\si{\meter}] & $\alpha$ [\si{\degree}] & $\beta$ [\si{\degree}] \\
+        \textbf{Postura} & $t$ [\si{\second}] & $x$ [\si{\meter}] & $z$ [\si{\meter}] & $\theta$ [\si{\degree}] & $\alpha$ [\si{\degree}] & $\beta$ [\si{\degree}] & $q_3$ [\si{\degree}] \\
         \midrule
         Inicial & \FilaInicial \\
         Extremo delantero & \FilaDelante \\
@@ -106,6 +107,7 @@ El ejercicio empieza y termina en la misma postura de reposo: la empuñadura jus
 \end{table}
 
 \subsection{Trayectoria de referencia}
+\label{sec:t1_referencia}
 
 La referencia parte de \TextoFuente. Cada ángulo se expresa como una serie de Fourier $F(\varphi)$ de \Armonicos{} armónicos. El error cuadrático medio del ajuste no supera \SI{\ErrorFourier}{\degree} y la curva resultante tiene derivadas continuas, por lo que no transmite tirones al paciente.
 
@@ -120,14 +122,27 @@ La referencia parte de \TextoFuente. Cada ángulo se expresa como una serie de F
 \end{equation}
 La función $w$ sube de 0 a 1 en el primer ciclo con el polinomio $10\tau^3-15\tau^4+6\tau^5$, donde $\tau=t/T$, y baja de forma simétrica en el último. Así, la velocidad y la aceleración son nulas al empezar y al acabar.
 
-\paragraph{Pronosupinación.} \TextoPronosup
+\paragraph{Giro de la empuñadura.} El tercer grado de libertad, $q_3$, gira la empuñadura sobre el eje del antebrazo. Vale \SI{0}{\degree} con la palma paralela a la pierna y es positivo en sentido horario, mirando desde el hombro hacia la mano. En el brazo derecho, el sentido positivo es la supinación y el negativo, la pronación. La cámara lateral no mide este giro, así que su perfil es una decisión de diseño: $q_3=\SI{\GiroDelante}{\degree}$ en el extremo delantero y $q_3=\SI{\GiroAtras}{\degree}$ en el trasero. 
+
+Los límites se eligen a partir de Zwerus et~al.~\cite{zwerus2019}, que midieron el giro activo de 352 adultos sanos. La media del brazo dominante fue de \SI{80}{\degree} de pronación y \SI{87}{\degree} de supinación, pero un paciente no debe trabajar en el extremo de su recorrido. Se toman \SI{50}{\degree} en cada sentido por dos razones:
+\begin{itemize}
+    \item Según recoge el mismo artículo, \SI{50}{\degree} de pronación y de supinación bastan para las actividades de la vida diaria. El ejercicio cubre así el recorrido útil.
+    \item Las medias más bajas por sexo y edad, en personas de 60 a 79 años, son de \SI{74}{\degree} y \SI{81}{\degree}. Quedan \SI{24}{\degree} y \SI{31}{\degree} de margen, muy por encima del error de medida de unos \SI{8}{\degree} que da el estudio.
+\end{itemize}
+
+Para que el giro acompañe al péndulo y sea nulo cuando la muñeca pasa bajo el hombro, se hace depender solo de $\theta$:
+\begin{equation}
+    q_3 = a\,\theta + b\,\theta^2, \qquad a = \GiroA, \quad b = \SI{\GiroB}{\per\radian},
+    \label{eq:t1_giro}
+\end{equation}
+con $\theta$ en radianes. Los coeficientes son los que cumplen las dos condiciones de los extremos. El término cuadrático es necesario porque el péndulo no es simétrico: a amplitud plena, $\theta$ recorre \MunecaRef\,\si{\degree}.
 
 La referencia dura \SI{\DuracionRef}{\second} y se muestra en la Figura~\ref{fig:t1_referencia}. Se calcula para las dos personas con los mismos ángulos y las longitudes de cada una, en pasos de \SI{\PasoMs}{\milli\second}.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.95\textwidth]{t1_referencia.pdf}
-    \caption{Posición, velocidad y aceleración de referencia de la empuñadura, con las dimensiones \DeDimensionante.}
+    \caption{Posición, velocidad, aceleración y giro de referencia de la empuñadura, con las dimensiones \DeDimensionante.}
     \label{fig:t1_referencia}
 \end{figure}
 
@@ -165,7 +180,7 @@ Los movimientos capturados salen en parte de la zona necesaria. Es intencionado,
 
 \subsection{Requisitos de velocidad y aceleración}
 
-Las velocidades y aceleraciones se obtienen derivando de forma analítica las ecuaciones~\eqref{eq:t1_empunadura} y~\eqref{eq:t1_referencia}. La Tabla~\ref{tab:t1_requisitos} recoge los máximos para cada persona.
+Las velocidades y aceleraciones se obtienen derivando de forma analítica las ecuaciones~\eqref{eq:t1_empunadura}, \eqref{eq:t1_referencia} y~\eqref{eq:t1_giro}. La Tabla~\ref{tab:t1_requisitos} recoge los máximos para cada persona.
 
 \begin{table}[H]
     \centering
@@ -175,23 +190,24 @@ Las velocidades y aceleraciones se obtienen derivando de forma analítica las ec
         \toprule
         & \textbf{Hombre} & \textbf{Mujer} \\
         \midrule
-        Ángulo hombro--empuñadura [\si{\degree}] & \RefPenduloHombre & \RefPenduloMujer \\
         Barrido horizontal [\si{\meter}] & \RefAnchoHombre & \RefAnchoMujer \\
         Velocidad máxima [\si{\meter\per\second}] & \RefVelHombre & \RefVelMujer \\
         Aceleración máxima [\si{\meter\per\second\squared}] & \RefAcelHombre & \RefAcelMujer \\
+        Velocidad máxima de $q_3$ [\si{\radian\per\second}] & \GiroVel & \GiroVel \\
+        Aceleración máxima de $q_3$ [\si{\radian\per\second\squared}] & \GiroAcel & \GiroAcel \\
         \bottomrule
     \end{tabular}
 \end{table}
 
-El robot debe alcanzar, por tanto, al menos \SI{\VelMax}{\meter\per\second} y \SI{\AcelMax}{\meter\per\second\squared} en la empuñadura. La Tabla~\ref{tab:t1_variantes} muestra cuánto cambiarían estas cifras con otro ritmo. Con el ritmo capturado, la exigencia sería bastante mayor.
+El robot debe alcanzar, por tanto, al menos \SI{\VelMax}{\meter\per\second} y \SI{\AcelMax}{\meter\per\second\squared} en la empuñadura, y \SI{\GiroVel}{\radian\per\second} y \SI{\GiroAcel}{\radian\per\second\squared} en su giro. La Tabla~\ref{tab:t1_variantes} muestra cuánto cambiarían estas cifras con otro ritmo. Con el ritmo capturado, la exigencia sería bastante mayor.
 
 \begin{table}[H]
     \centering
     \caption{Efecto del ritmo sobre los requisitos, con la amplitud de la referencia y las dimensiones \DeDimensionante.}
     \label{tab:t1_variantes}
-    \begin{tabular}{@{}cccc@{}}
+    \begin{tabular}{@{}cccccc@{}}
         \toprule
-        \textbf{Factor} & $T$ [\si{\second}] & $v_{\max}$ [\si{\meter\per\second}] & $a_{\max}$ [\si{\meter\per\second\squared}] \\
+        \textbf{Factor} & $T$ [\si{\second}] & $v_{\max}$ [\si{\meter\per\second}] & $a_{\max}$ [\si{\meter\per\second\squared}] & $\dot q_{3,\max}$ [\si{\radian\per\second}] & $\ddot q_{3,\max}$ [\si{\radian\per\second\squared}] \\
         \midrule
         \FilasVariantes
         \bottomrule
@@ -201,8 +217,9 @@ El robot debe alcanzar, por tanto, al menos \SI{\VelMax}{\meter\per\second} y \S
 \subsection{Limitaciones}
 
 \begin{itemize}
-    \item La muestra es pequeña: una toma por persona, con \CiclosHombre{} ciclos del hombre y \CiclosMujer{} de la mujer. Describe el movimiento de estas dos personas, no el de una población.
-    \item La cámara no estaba totalmente perpendicular al movimiento. La escala que se deduce del brazo y la que se deduce del antebrazo difieren un \SI{\EscalaHombre}{\percent} en el hombre y un \SI{\EscalaMujer}{\percent} en la mujer. Por eso la posición se reconstruye con los ángulos y las longitudes estimadas, aunque los ángulos conservan parte del error de perspectiva.
+    \item La muestra es pequeña: dos personas, con \CiclosHombre{} ciclos del hombre y \CiclosMujer{} de la mujer. Describe el movimiento de estas dos personas, no el de una población.
+    \item La cámara no estaba totalmente perpendicular al movimiento. La escala que se deduce del brazo y la que se deduce del antebrazo difieren hasta un \SI{\EscalaHombre}{\percent} en el hombre y un \SI{\EscalaMujer}{\percent} en la mujer. Por eso la posición se reconstruye con los ángulos y las longitudes estimadas, aunque los ángulos conservan parte del error de perspectiva.
     \item Las longitudes proceden de la altura. Un error en ellas se traslada en la misma proporción a las distancias, velocidades y aceleraciones.
+    \item El giro $q_3$ no procede de la captura. Su límite se apoya en datos de adultos sanos, porque el estudio citado excluye a personas con lesiones y no fija un límite seguro para pacientes. El robot debe permitir reducirlo según la movilidad de cada uno.
     \item Los participantes inclinaron el tronco menos de lo que indica la guía clínica, \SI{90}{\degree}~\cite{aaos}, y no son pacientes. El recorrido y el ritmo deben ajustarse a cada paciente con criterio clínico.
 \end{itemize}

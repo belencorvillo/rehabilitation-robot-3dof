@@ -1,75 +1,105 @@
 {
   "config": {
-    "toma_hombre": 1,
-    "toma_mujer": 6,
+    "tomas_hombre": [
+      2,
+      3,
+      5
+    ],
+    "tomas_mujer": [
+      12,
+      13,
+      14
+    ],
     "fuente": "ambos",
     "anchura_max_m": 0.6,
     "factor_periodo": 2.0,
     "ciclos": 3,
-    "pronosupinacion_deg": 0.0,
+    "q3_delante_deg": -50,
+    "q3_atras_deg": 50,
     "margen_m": 0.05
   },
   "sujeto_dimensionante": "hombre",
-  "factor_amplitud": 0.8854,
-  "periodo_capturado_s": 2.7475,
-  "periodo_s": 5.495,
-  "duracion_s": 27.475,
+  "factor_amplitud": 0.6358,
+  "periodo_capturado_s": 3.6678,
+  "periodo_s": 7.3357,
+  "duracion_s": 36.6783,
   "alcance_brazo_m": {
     "hombre": 0.6716,
     "mujer": 0.6292
   },
+  "ciclos_usados": {
+    "hombre": {
+      "toma_02": 3,
+      "toma_03": 4,
+      "toma_05": 3
+    },
+    "mujer": {
+      "toma_12": 3,
+      "toma_13": 1,
+      "toma_14": 2
+    }
+  },
+  "ley_q3": {
+    "formula": "q3 = a*th + b*th^2, th = angulo_muneca_rad",
+    "a": -1.881990087385771,
+    "b_rad_1": -0.28770876069128437
+  },
   "posturas": {
     "inicial": {
       "t_s": 0.0,
-      "x_m": 0.0,
-      "z_m": -0.649
+      "x_m": 0.0251,
+      "z_m": -0.6518,
+      "q3_deg": 0.0
     },
     "delante": {
-      "t_s": 6.815,
-      "x_m": 0.241,
-      "z_m": -0.5959
+      "t_s": 9.105,
+      "x_m": 0.2981,
+      "z_m": -0.5684,
+      "q3_deg": -50.0
     },
     "atras": {
-      "t_s": 9.715,
-      "x_m": -0.3589,
-      "z_m": -0.5512
+      "t_s": 12.779,
+      "x_m": -0.3018,
+      "z_m": -0.5882,
+      "q3_deg": 50.0
     },
     "final": {
-      "t_s": 27.475,
-      "x_m": 0.0,
-      "z_m": -0.649
+      "t_s": 36.678,
+      "x_m": 0.0251,
+      "z_m": -0.6518,
+      "q3_deg": 0.0
     }
   },
   "requisitos": {
     "hombre": {
-      "velocidad_max_m_s": 0.3848,
-      "aceleracion_max_m_s2": 0.643,
-      "vel_pronosupinacion_max_rad_s": 0.0,
-      "acel_pronosupinacion_max_rad_s2": 0.0
+      "velocidad_max_m_s": 0.2668,
+      "aceleracion_max_m_s2": 0.3177,
+      "q3_velocidad_max_rad_s": 0.7755,
+      "q3_aceleracion_max_rad_s2": 0.9439
     },
     "mujer": {
-      "velocidad_max_m_s": 0.3606,
-      "aceleracion_max_m_s2": 0.6025,
-      "vel_pronosupinacion_max_rad_s": 0.0,
-      "acel_pronosupinacion_max_rad_s2": 0.0
+      "velocidad_max_m_s": 0.2499,
+      "aceleracion_max_m_s2": 0.2976,
+      "q3_velocidad_max_rad_s": 0.7755,
+      "q3_aceleracion_max_rad_s2": 0.9439
     }
   },
   "volumen_necesario": {
     "x_m": [
-      -0.409,
-      0.291
+      -0.3518,
+      0.3482
     ],
     "y_m": [
       -0.05,
       0.05
     ],
     "z_m": [
-      -0.6991,
-      -0.4663
+      -0.7039,
+      -0.4825
     ],
-    "area_sagital_m2": 0.1231,
-    "volumen_litros": 12.31
+    "area_sagital_m2": 0.12349,
+    "volumen_litros": 12.35
   },
-  "error_derivadas": 4.149331851091355e-05,
-  "error_ajuste_fourier_deg": 0.6365
+  "error_derivadas": 1.2229880637895954e-05,
+  "error_ajuste_fourier_deg": 0.5348
 }

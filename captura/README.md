@@ -53,12 +53,12 @@ $py = "$HOME\venvs\captura\Scripts\python.exe"
 
 - [ ] `& $py procesar.py --resumen` y mirar cada `grafica.png`.
 - [ ] Recortar el principio y el final de las tomas elegidas.
-- [ ] Acordar **una toma de hombre y una de mujer** y anotarlo aquí:
+- [ ] Acordar **las tomas buenas de cada persona** y anotarlo aquí:
 
-| Sujeto | Toma elegida | Motivo |
+| Sujeto | Tomas elegidas | Motivo |
 |---|---|---|
-| Hombre | `toma_01` | Única toma; 100 % de fotogramas fiables |
-| Mujer | `toma_06` | La buena de seis; 100 % de fotogramas fiables |
+| Hombre | `toma_02`, `toma_03`, `toma_05` | Detección correcta en toda la toma |
+| Mujer | `toma_12`, `toma_13`, `toma_14` | Detección correcta. La 14 se recorta en el segundo 11.9 (`--fin 11.9`) |
 
 - [ ] Subir esas tomas al repositorio.
 

@@ -66,6 +66,16 @@ def leer_crudo(ruta: Path) -> dict[str, np.ndarray]:
     return {c: np.array([float(r[c]) if r[c] else np.nan for r in filas]) for c in filas[0]}
 
 
+def maximos_delante(pendulo: np.ndarray) -> np.ndarray:
+    """Índices de los máximos hacia delante. No cuenta los que corta el principio o el final de la toma."""
+    minimo = pendulo.min()
+    picos, _ = find_peaks(np.concatenate(([minimo], pendulo, [minimo])),
+                          prominence=max(10.0, 0.3 * np.ptp(pendulo)), distance=int(0.5 * FS))
+    picos = picos - 1
+    borde = int(0.1 * FS)
+    return picos[(picos >= borde) & (picos < len(pendulo) - borde)]
+
+
 def calcular(crudo: dict[str, np.ndarray], brazo_m: float, antebrazo_m: float, brazo: str) -> tuple[dict, dict, list[str]]:
     """Cálculo completo. Devuelve (columnas de salida, métricas, avisos)."""
     avisos = []
@@ -160,7 +170,7 @@ def calcular(crudo: dict[str, np.ndarray], brazo_m: float, antebrazo_m: float, b
         x = x[valido]
         return [round(float(x.min()), 3), round(float(x.max()), 3)]
 
-    picos, _ = find_peaks(pendulo, prominence=max(10.0, 0.3 * np.ptp(pendulo)), distance=int(0.5 * FS))
+    picos = maximos_delante(pendulo)
     fps = (len(t) - 1) / (t[-1] - t[0])
     mov_hombro = float(max(np.ptp(M["hombro"][valido, 0]), np.ptp(M["hombro"][valido, 1])))
     metricas = {

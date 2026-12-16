@@ -1,0 +1,72 @@
+{
+  "captura": {
+    "sujeto": "hombre",
+    "toma": "toma_03",
+    "fecha": "2026-12-16T18:31:27+01:00",
+    "nota": "",
+    "origen": "camara 0",
+    "brazo": "derecho",
+    "espejo_corregido": false,
+    "video": "video_limpio.mp4",
+    "sha256_video": "5bc91f22c959ee1b0e49360765f871e611c0052da3f1d6d407eb5e854e348311",
+    "resolucion_px": [
+      1280,
+      720
+    ],
+    "fotogramas": 362,
+    "duracion_s": 12.015,
+    "fps_real": 30.05,
+    "hueco_maximo_entre_fotogramas_s": 0.051
+  },
+  "deteccion": {
+    "detector": "MediaPipe 1.4.0, Pose Landmarker heavy (float16, v1)",
+    "fotogramas_con_brazo": 362
+  },
+  "procesado": {
+    "recorte_s": [
+      null,
+      null
+    ],
+    "altura_m": 1.74,
+    "hombro_codo_estimado_m": 0.3236,
+    "codo_muneca_estimado_m": 0.254,
+    "frecuencia_hz": 100.0,
+    "filtro": "Butterworth paso bajo 5 Hz, fase cero",
+    "inicio_en_video_s": 0.0,
+    "duracion_s": 12.01,
+    "muestras": 1202,
+    "fotogramas_validos_pct": 100.0,
+    "hueco_maximo_s": 0.051,
+    "escala_m_por_px": 0.0012936,
+    "diferencia_escala_brazo_antebrazo_pct": 24.3,
+    "persona_mira_a": "derecha",
+    "x_muneca_m": [
+      -0.436,
+      0.271
+    ],
+    "z_muneca_m": [
+      -0.608,
+      -0.317
+    ],
+    "angulo_pendulo_deg": [
+      -50.527,
+      29.82
+    ],
+    "angulo_brazo_deg": [
+      -62.134,
+      14.132
+    ],
+    "angulo_codo_deg": [
+      8.577,
+      45.106
+    ],
+    "velocidad_muneca_max_m_s": 0.978,
+    "aceleracion_muneca_max_m_s2": 9.924,
+    "desplazamiento_hombro_m": 0.061,
+    "oscilaciones": 5,
+    "periodo_medio_s": 2.737,
+    "avisos": [
+      "brazo y antebrazo dan escalas distintas (24 %): comprueba que el brazo se mueva paralelo a la cámara y que la detección siga al brazo"
+    ]
+  }
+}

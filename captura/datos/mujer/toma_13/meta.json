@@ -1,0 +1,72 @@
+{
+  "captura": {
+    "sujeto": "mujer",
+    "toma": "toma_13",
+    "fecha": "2026-12-16T18:46:43+01:00",
+    "nota": "",
+    "origen": "camara 0",
+    "brazo": "derecho",
+    "espejo_corregido": false,
+    "video": "video_limpio.mp4",
+    "sha256_video": "011be8adc92983f9a9d4528f748f52757b4dc44707ed1fe0712e8b87d1f04abc",
+    "resolucion_px": [
+      1280,
+      720
+    ],
+    "fotogramas": 321,
+    "duracion_s": 10.655,
+    "fps_real": 30.03,
+    "hueco_maximo_entre_fotogramas_s": 0.055
+  },
+  "deteccion": {
+    "detector": "MediaPipe 1.4.0, Pose Landmarker heavy (float16, v1)",
+    "fotogramas_con_brazo": 321
+  },
+  "procesado": {
+    "recorte_s": [
+      null,
+      null
+    ],
+    "altura_m": 1.63,
+    "hombro_codo_estimado_m": 0.3032,
+    "codo_muneca_estimado_m": 0.238,
+    "frecuencia_hz": 100.0,
+    "filtro": "Butterworth paso bajo 5 Hz, fase cero",
+    "inicio_en_video_s": 0.0,
+    "duracion_s": 10.65,
+    "muestras": 1066,
+    "fotogramas_validos_pct": 100.0,
+    "hueco_maximo_s": 0.055,
+    "escala_m_por_px": 0.0013345,
+    "diferencia_escala_brazo_antebrazo_pct": 20.4,
+    "persona_mira_a": "derecha",
+    "x_muneca_m": [
+      -0.448,
+      0.41
+    ],
+    "z_muneca_m": [
+      -0.553,
+      -0.29
+    ],
+    "angulo_pendulo_deg": [
+      -53.478,
+      52.067
+    ],
+    "angulo_brazo_deg": [
+      -60.935,
+      42.591
+    ],
+    "angulo_codo_deg": [
+      10.581,
+      29.918
+    ],
+    "velocidad_muneca_max_m_s": 1.015,
+    "aceleracion_muneca_max_m_s2": 8.085,
+    "desplazamiento_hombro_m": 0.031,
+    "oscilaciones": 2,
+    "periodo_medio_s": 5.82,
+    "avisos": [
+      "brazo y antebrazo dan escalas distintas (20 %): comprueba que el brazo se mueva paralelo a la cámara y que la detección siga al brazo"
+    ]
+  }
+}

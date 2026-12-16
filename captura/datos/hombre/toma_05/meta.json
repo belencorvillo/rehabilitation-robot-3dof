@@ -1,26 +1,26 @@
 {
   "captura": {
     "sujeto": "hombre",
-    "toma": "toma_01",
-    "fecha": "2026-12-16T18:10:50+01:00",
+    "toma": "toma_05",
+    "fecha": "2026-12-16T18:32:54+01:00",
     "nota": "",
     "origen": "camara 0",
     "brazo": "derecho",
     "espejo_corregido": false,
     "video": "video_limpio.mp4",
-    "sha256_video": "41d2d3018cf108a8adb94aeec442e0269af80a17b82c53308f25ed11b9f081be",
+    "sha256_video": "e71b32aefb044695f8f6251dff0afb45bc0a20a869e9b6758baf00a4e194714c",
     "resolucion_px": [
       1280,
       720
     ],
-    "fotogramas": 345,
-    "duracion_s": 11.439,
-    "fps_real": 30.07,
+    "fotogramas": 317,
+    "duracion_s": 10.495,
+    "fps_real": 30.11,
     "hueco_maximo_entre_fotogramas_s": 0.05
   },
   "deteccion": {
     "detector": "MediaPipe 1.4.0, Pose Landmarker heavy (float16, v1)",
-    "fotogramas_con_brazo": 345
+    "fotogramas_con_brazo": 317
   },
   "procesado": {
     "recorte_s": [
@@ -33,40 +33,41 @@
     "frecuencia_hz": 100.0,
     "filtro": "Butterworth paso bajo 5 Hz, fase cero",
     "inicio_en_video_s": 0.0,
-    "duracion_s": 11.43,
-    "muestras": 1144,
+    "duracion_s": 10.49,
+    "muestras": 1050,
     "fotogramas_validos_pct": 100.0,
     "hueco_maximo_s": 0.05,
-    "escala_m_por_px": 0.0010704,
-    "diferencia_escala_brazo_antebrazo_pct": 31.3,
+    "escala_m_por_px": 0.0013183,
+    "diferencia_escala_brazo_antebrazo_pct": 23.3,
     "persona_mira_a": "derecha",
     "x_muneca_m": [
-      -0.482,
-      0.191
+      -0.447,
+      0.305
     ],
     "z_muneca_m": [
-      -0.594,
-      -0.344
+      -0.609,
+      -0.254
     ],
     "angulo_pendulo_deg": [
-      -53.687,
-      18.442
+      -47.802,
+      46.3
     ],
     "angulo_brazo_deg": [
-      -65.575,
-      13.501
+      -49.941,
+      4.363
     ],
     "angulo_codo_deg": [
-      8.02,
-      37.741
+      -0.805,
+      91.975
     ],
-    "velocidad_muneca_max_m_s": 0.962,
-    "aceleracion_muneca_max_m_s2": 10.493,
-    "desplazamiento_hombro_m": 0.048,
-    "oscilaciones": 3,
-    "periodo_medio_s": 3.255,
+    "velocidad_muneca_max_m_s": 1.314,
+    "aceleracion_muneca_max_m_s2": 8.817,
+    "desplazamiento_hombro_m": 0.092,
+    "oscilaciones": 4,
+    "periodo_medio_s": 2.687,
     "avisos": [
-      "brazo y antebrazo dan escalas distintas (31 %): comprueba que el brazo se mueva paralelo a la cámara y que la detección siga al brazo"
+      "brazo y antebrazo dan escalas distintas (23 %): comprueba que el brazo se mueva paralelo a la cámara y que la detección siga al brazo",
+      "el hombro se desplaza 9 cm durante la toma"
     ]
   }
 }
