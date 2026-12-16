@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+memoria/*.aux
+memoria/*.log
+memoria/*.out
+memoria/*.toc
+antigravity-output.log
+
+antigravity-*.log
+entrada/plantilla/

@@ -1,0 +1,14 @@
+{
+  "hombre": {
+    "hombro_codo_cm": null,
+    "codo_muneca_cm": null,
+    "altura_cm": null,
+    "masa_kg": null
+  },
+  "mujer": {
+    "hombro_codo_cm": null,
+    "codo_muneca_cm": null,
+    "altura_cm": null,
+    "masa_kg": null
+  }
+}
