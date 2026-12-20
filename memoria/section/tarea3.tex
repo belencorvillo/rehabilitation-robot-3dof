@@ -1,0 +1,468 @@
+% Las cifras salen de generado/tarea3.tex, que escribe tarea3/ejecutar_tarea3.m. Aquí solo se edita el texto.
+\clearpage
+\section{Diseño mecánico y modelado dinámico}
+\label{sec:tarea3}
+
+En esta sección se da forma física al robot definido en el diseño cinemático y se obtiene el par que necesita cada articulación para realizar el ejercicio. Primero se modelan los eslabones, con sus materiales, centros de masas y tensores de inercia. Después se deduce el modelo dinámico inverso con Euler--Lagrange y se evalúa a lo largo de la trayectoria.
+
+\subsection{Del diseño cinemático al mecánico}
+
+El diseño parte de las decisiones del diseño cinemático (Sección~\ref{sec:t2_dimensiones}): $L_1=L_2=\SI{0.42}{\meter}$, el centro de la empuñadura sobre el eje de $q_3$ y el hombro del paciente en $(0.44,\,0,\,0.92)$~m. En esta sección se separa el segundo eslabón en dos tramos, porque la empuñadura gira respecto al antebrazo del robot: \TtLargoTubo~mm del codo a la brida de la muñeca y \TtLargoMango~mm de la brida al centro de agarre. Su suma, $d_3=\TtLargoDistal$~mm, es la longitud $L_2$ del modelo cinemático. La Figura~\ref{fig:t3_cad} muestra el conjunto.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{t3_cad.png}
+    \caption{Robot modelado en Autodesk Fusion en las tres posturas principales del ejercicio: inicial, extremo delantero y extremo trasero. El paciente se sitúa mirando al robot.}
+    \label{fig:t3_cad}
+\end{figure}
+
+Tres decisiones condicionan la forma de las piezas:
+\begin{itemize}
+    \item \textbf{El brazo y el antebrazo están en planos paralelos}, separados 58~mm. Así el antebrazo puede plegarse junto al brazo sin chocar con él. Como los ejes de $q_1$ y $q_2$ son perpendiculares a esos planos, la separación no cambia la cinemática. Sí influye en el montaje: la mano se mueve en un plano situado a 138~mm del centro de la base, hacia la derecha del paciente. La coordenada $y=0$ del modelo cinemático corresponde a ese plano, así que el hombro del paciente debe alinearse con él y no con el centro de la base.
+    \item \textbf{La empuñadura se sujeta por debajo con una escuadra.} La mano queda libre por los lados y por arriba. Aunque la escuadra queda fuera del eje de $q_3$, la prolongación de ese eje atraviesa el mango por su centro, donde agarra la mano. Así, al girar la muñeca, la mano rota sin cambiar de posición. Si el mango estuviera a un lado del eje, cada giro también desplazaría la mano lateralmente, y el hombro y el codo no podrían compensarlo porque solo la mueven en el plano vertical del balanceo.
+    \item \textbf{Cada motor se coloca en el eslabón anterior al que mueve.} El del hombro queda en la base y no se mueve, el del codo va en el extremo del brazo y el de la muñeca, en el del antebrazo.
+\end{itemize}
+
+\subsection{Modelo CAD}
+
+\subsubsection{Geometría y materiales}
+
+El modelo tiene cuatro componentes unidos por tres articulaciones de revolución (Figura~\ref{fig:t3_eslabones}). El diseño CAD se ha implementado de forma paramétrica: las longitudes, los diámetros y los espesores son parámetros, y las piezas se actualizan al cambiarlos. La Tabla~\ref{tab:t3_piezas} resume las piezas.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.49\textwidth}\centering\includegraphics[width=0.92\textwidth]{t3_base.png}\caption{Base}\end{subfigure}\hfill
+    \begin{subfigure}[b]{0.49\textwidth}\centering\includegraphics[width=0.92\textwidth]{t3_brazo.png}\caption{Brazo (eslabón 1)}\end{subfigure}
+
+    \vspace{0.2cm}
+    \begin{subfigure}[b]{0.49\textwidth}\centering\includegraphics[width=0.92\textwidth]{t3_antebrazo.png}\caption{Antebrazo (eslabón 2)}\end{subfigure}\hfill
+    \begin{subfigure}[b]{0.49\textwidth}\centering\includegraphics[width=0.92\textwidth]{t3_empunadura.png}\caption{Empuñadura (eslabón 3)}\end{subfigure}
+    \caption{Componentes del robot, a distintas escalas.}
+    \label{fig:t3_eslabones}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \small
+    \begin{tabular}{@{}lllr@{}}
+        \toprule
+        \textbf{Pieza} & \textbf{Dimensiones [mm]} & \textbf{Material} & \textbf{Masa [kg]} \\
+        \midrule
+        \TtPiezas \\
+        \bottomrule
+    \end{tabular}
+    \caption{Geometría, material y masa de las piezas, sin los motores. En los perfiles huecos, la última cota es el espesor de pared.}
+    \label{tab:t3_piezas}
+\end{table}
+
+Los materiales se eligen según la función de cada pieza:
+\begin{itemize}
+    \item \textbf{Aluminio 6061-T6} (\SI{\TtDensAl}{\kilogram\per\cubic\meter}) en las piezas que se mueven. Es ligero, se mecaniza bien y se vende en perfiles. El brazo y el antebrazo son huecos, porque así el material queda lejos del eje neutro y aporta rigidez con poca masa.
+    \item \textbf{Acero} (\SI{\TtDensAcero}{\kilogram\per\cubic\meter}) en la placa base. Aquí interesa el peso: sus \SI{\TtMasaPlaca}{\kilogram} evitan que el robot vuelque con el brazo extendido.
+    \item \textbf{Caucho} (\SI{\TtDensCaucho}{\kilogram\per\cubic\meter}) en el recubrimiento de la empuñadura, para un agarre cómodo que no resbale.
+\end{itemize}
+
+\subsubsection{Motores}
+
+La masa de los motores influye en los pares, pero los motores se eligen a partir de dichos pares. Para empezar el cálculo se toma en cada articulación un conjunto comercial de referencia, formado por un motor sin escobillas Maxon EC flat~\cite{maxon} y un reductor Harmonic Drive CSD-2UH~\cite{harmonicdrive}. La Tabla~\ref{tab:t3_motores} recoge sus masas de catálogo.
+
+\begin{table}[H]
+    \centering
+    \small
+    \begin{tabular}{@{}lllr@{}}
+        \toprule
+        \textbf{Articulación} & \textbf{Motor} & \textbf{Reductor} & \textbf{Masa total [kg]} \\
+        \midrule
+        Hombro & EC 90 flat, 260 W (0.985 kg) & CSD-25 (1.20 kg) & \TtMotorH \\
+        Codo & EC 60 flat, 150 W (0.365 kg) & CSD-20 (0.65 kg) & \TtMotorC \\
+        Muñeca & EC 45 flat, 70 W (0.141 kg) & CSD-14 (0.35 kg) & \TtMotorM \\
+        \bottomrule
+    \end{tabular}
+    \caption{Conjuntos de referencia usados para estimar la masa de los motores.}
+    \label{tab:t3_motores}
+\end{table}
+
+En el CAD, cada conjunto se representa como un cilindro con la densidad que da esa masa. No es la selección definitiva: los motores se elegirán a partir de los pares obtenidos aquí, sin repetir el cálculo.
+
+\subsubsection{Comprobación del movimiento}
+
+Los topes de las articulaciones del CAD son los fijados en el diseño cinemático, salvo el de la muñeca, que se amplía a $\pm\SI{60}{\degree}$, como se proponía en las limitaciones de ese diseño (Sección~\ref{ref:lim_2.7}). El recorrido del ejercicio sigue siendo de $\pm\SI{50}{\degree}$: los \SI{10}{\degree} restantes son una holgura para que la articulación no trabaje contra su tope. Esta ampliación no cambia los resultados anteriores: $q_3$ gira la empuñadura alrededor de su centro, pero no desplaza ese punto, y la trayectoria del ejercicio es la misma.
+
+Se ha colocado el robot en \TtNposturas{} posturas. Unas pertenecen a las trayectorias del hombre y de la mujer, incluidos sus extremos. Las demás recorren el borde del volumen de trabajo del ejercicio, con su margen de \SI{\MargenCm}{\centi\meter} y la muñeca en sus topes. En ninguna hay interferencias entre sólidos. La distancia mínima de la empuñadura es de \TtHolguraBrazo~mm al brazo y de \TtHolguraBase~mm a la base, y nunca baja de \TtAlturaMin~mm sobre el suelo. En todo ese volumen, $q_1\in\TtCotaH^\circ$ y $q_2\in\TtCotaC^\circ$, dentro de los límites. El valor de $q_2$ llega casi a su tope de \SI{-20}{\degree}, pero solo en la esquina más lejana del margen: en el ejercicio no pasa de \SI{-44.6}{\degree}.
+
+\subsection{Masas, centros de masas y tensores de inercia}
+\label{sec:t3_propiedades}
+
+Las piezas se agrupan en cuatro cuerpos rígidos, cada uno con el motor que lleva montado. Las Tablas~\ref{tab:t3_cdm} y~\ref{tab:t3_inercias} recogen sus propiedades, calculadas por Autodesk Fusion. El robot pesa \SI{\TtMasaTotal}{\kilogram}, pero solo se mueven \SI{\TtMasaMovil}{\kilogram}.
+
+\begin{table}[H]
+    \centering
+    \small
+    \begin{tabular}{@{}lrrrr@{}}
+        \toprule
+        \textbf{Componente} & $m$ [kg] & $x_c$ [mm] & $y_c$ [mm] & $z_c$ [mm] \\
+        \midrule
+        \TtCentros \\
+        \bottomrule
+    \end{tabular}
+    \caption{Masas y centros de masas, en los ejes locales de cada componente.}
+    \label{tab:t3_cdm}
+\end{table}
+
+\begin{table}[H]
+    \centering
+    \small
+    \begin{tabular}{@{}lrrrrrr@{}}
+        \toprule
+        \textbf{Componente} & $I_{xx}$ & $I_{yy}$ & $I_{zz}$ & $I_{xy}$ & $I_{xz}$ & $I_{yz}$ \\
+        \midrule
+        \TtTensores \\
+        \bottomrule
+    \end{tabular}
+    \caption{Tensores de inercia en el centro de masas, en los ejes locales de cada componente y en $10^{-3}$~kg\,m$^2$.}
+    \label{tab:t3_inercias}
+\end{table}
+
+El origen de la base es el centro de su cara inferior, con $z$ vertical. El del brazo y el del antebrazo son los centros de sus cubos, con $x$ a lo largo del eslabón e $y$ paralelo al eje de giro. El de la empuñadura es el centro de la brida, con $x$ a lo largo del eje de $q_3$ y $z$ a lo largo del mango, hacia arriba.
+
+El brazo y el antebrazo son simétricos, por lo que sus centros de masas están en el eje del eslabón y sus productos de inercia son nulos. En la empuñadura no ocurre: la escuadra baja el centro de masas \TtRadioMangoAbs~mm respecto al eje de giro y aparece un producto $I_{xz}$. Ambos efectos se mantienen en el modelo dinámico.
+
+\subsection{Modelo dinámico inverso}
+\label{sec:t3_dinamica}
+
+El modelo dinámico inverso da los pares que deben hacer los motores para que el robot siga un movimiento conocido. Se supone que los eslabones son rígidos y que los actuadores son ideales. El efecto de los rotores y del rozamiento se estudia aparte, en la Sección~\ref{sec:t3_rotores}.
+
+\subsubsection{Masa equivalente del brazo del paciente}
+
+Según el enunciado, el brazo humano se modela como una masa puntual $m_b$ en el extremo del robot. Se toma el miembro superior completo de un adulto de \SI{75}{\kilogram}. Según de Leva~\cite{deleva1996}, en los hombres el brazo, el antebrazo y la mano son el \SI{2.71}{\percent}, el \SI{1.62}{\percent} y el \SI{0.61}{\percent} de la masa corporal:
+\begin{equation}
+    m_b = 75\,(0.0271+0.0162+0.0061) \approx \SI{\TtCarga}{\kilogram}.
+    \label{eq:t3_carga}
+\end{equation}
+
+Es una hipótesis conservadora. En el péndulo, el hombro del paciente sostiene parte del peso del brazo, así que la carga real en la empuñadura será menor. Dimensionar con el peso completo asegura que el robot pueda mover el brazo aunque el paciente no colabore.
+
+\subsubsection{Cinemática de los centros de masas}
+
+Se usan los sistemas de referencia de la tabla DH del modelo cinemático (Figura~\ref{fig:t2_dh}). La Figura~\ref{fig:t3_plano} muestra las variables en el plano del movimiento. Las distancias $l_{c1}$, $l_{c2}$ y $l_{c3}$ van del eje del hombro al centro de masas del brazo, y del eje del codo a los del antebrazo y la empuñadura. Además, $r_3$ es la distancia del centro de masas de la empuñadura al eje de $q_3$.
+
+\begin{figure}[!htb]
+    \centering
+    \shorthandoff{<>}
+    \begin{tikzpicture}[x=6.2cm,y=6.2cm,font=\small,>=stealth]
+        \definecolor{tbrazo}{RGB}{33,86,130}
+        \definecolor{ttubo}{RGB}{181,82,20}
+        \definecolor{thombre}{RGB}{31,107,207}
+        \definecolor{tmujer}{RGB}{216,91,24}
+        \path \TtBase coordinate (A);
+        \path \TtCodo coordinate (B);
+        \path \TtMano coordinate (P);
+        \path \TtPaciente coordinate (S);
+        \draw[black!50,dashed] (S) -- (P);
+        \fill[black!75] (S) circle (2pt) node[right=3pt] {Hombro del paciente};
+        \fill[black!17] (-.04,0) rectangle (.04,.10);
+        \fill[black!40] (-.12,0) rectangle (.30,.018);
+        \draw[thick,->] (-.15,0) -- (.92,0) node[below] {$X_0$};
+        \draw[thick,->] (0,0) -- (0,.86) node[left] {$Z_0$};
+        \draw[black!55,dashed] (A) -- ++(.30,0);
+        \draw[black!55,dashed] (B) -- ++(\TtAnguloBrazo:.17);
+        \draw[thick,tbrazo,->] ($(A)+(0:.13)$) arc (0:\TtAnguloBrazo:.13);
+        \node[tbrazo] at ($(A)+(38:.18)$) {$q_1$};
+        \draw[thick,ttubo,->] ($(B)+(\TtAnguloBrazo:.11)$) arc (\TtAnguloBrazo:\TtAnguloTubo:.11);
+        \node[ttubo] at ($(B)+(24:.16)$) {$q_2$};
+        \draw[thombre,line width=1.15pt] plot coordinates {\TtCurvaHombre};
+        \draw[tmujer,line width=1.15pt,dashed] plot coordinates {\TtCurvaMujer};
+        \draw[tbrazo,line width=3.3pt] (A)--(B) node[pos=.45,left=4pt] {$L_1$};
+        \draw[ttubo,line width=3.3pt] (B)--(P) node[pos=.42,above right=1pt] {$d_3$};
+        \foreach \pt in {A,B} {\filldraw[fill=white,draw=black,thick] (\pt) circle (3pt);}
+        \draw[thick,->] (P) -- ++(\TtAnguloTubo:.17) node[right] {$z_2,\ q_3$};
+        \fill[black] (P) circle (2.6pt) node[below left=3pt] {$m_b$};
+        \draw[black!65,thick,->] (.86,.72) -- (.86,.56) node[midway,right] {$g$};
+    \end{tikzpicture}
+    \caption{Variables del modelo en la postura inicial, y recorrido de la empuñadura con las dimensiones del hombre (azul) y de la mujer (naranja discontinua).}
+    \label{fig:t3_plano}
+\end{figure}
+
+La velocidad lineal $\dot p_{li}$ del centro de masas del eslabón $i$ y su velocidad angular $\omega_i$ se obtienen con dos jacobianos geométricos, uno de posición y otro de orientación~\cite{siciliano2009}:
+\begin{equation}
+    \dot p_{li}=J_p^{(li)}\,\dot q,\qquad \omega_i=J_o^{(li)}\,\dot q .
+    \label{eq:t3_velocidades}
+\end{equation}
+Como las tres articulaciones son de revolución, la columna $j$ de cada uno es
+\begin{equation}
+    J_{p,j}^{(li)}=z_{j-1}\times(p_{li}-p_{j-1}),\qquad
+    J_{o,j}^{(li)}=z_{j-1}\qquad (j\le i),
+    \label{eq:t3_jacobianos}
+\end{equation}
+donde $z_{j-1}$ es el eje de giro de la articulación $j$ y $p_{j-1}$, un punto de ese eje. Las columnas con $j>i$ son nulas, porque una articulación no mueve los eslabones anteriores a ella. El brazo del paciente se trata igual, con su posición $p_E$ y solo con el jacobiano de posición $J_p^{(E)}$, porque una masa puntual no aporta inercia de rotación.
+
+\subsubsection{Energías}
+
+La energía cinética es la suma de la de traslación y la de rotación de todos los cuerpos. Al sustituir las velocidades queda una forma cuadrática en $\dot q$, y la matriz de esa forma es la de inercia:
+\begin{equation}
+    \mathcal T=\tfrac12\,\dot q^T M(q)\,\dot q,\qquad
+    M(q)=\sum_{i=1}^{3}\Big(m_i\,J_p^{(li)T}J_p^{(li)}+J_o^{(li)T}R_i I_i R_i^T J_o^{(li)}\Big)+m_b\,J_p^{(E)T}J_p^{(E)} .
+    \label{eq:t3_K}
+\end{equation}
+$I_i$ es el tensor de inercia del eslabón $i$ en su centro de masas, expresado en ejes DH, y $R_i$ es la orientación de esos ejes respecto a la base. La energía potencial se debe solo a la gravedad, con $g_0$ el vector de la gravedad en los ejes de la base:
+\begin{equation}
+    \mathcal U=-\sum_{i=1}^{3}m_i\,g_0^T p_{li}-m_b\,g_0^T p_E .
+    \label{eq:t3_U}
+\end{equation}
+
+\subsubsection{Ecuaciones de Euler--Lagrange}
+
+Con $\mathcal L=\mathcal T-\mathcal U$, el par de cada articulación es
+\begin{equation}
+    \tau_i=\frac{\mathrm d}{\mathrm dt}\frac{\partial \mathcal L}{\partial\dot q_i}
+              -\frac{\partial\mathcal L}{\partial q_i}
+    \quad\Longrightarrow\quad
+    \boxed{\tau=M(q)\,\ddot q+C(q,\dot q)\,\dot q+G(q)}.
+    \label{eq:t3_EL}
+\end{equation}
+$M$ es la matriz de la Ecuación~\eqref{eq:t3_K} y $G$ es el gradiente de la energía potencial, $G=(\partial\mathcal U/\partial q)^T$. $C$ se obtiene derivando $M$, con los símbolos de Christoffel:
+\begin{equation}
+    C_{ij}=\frac{1}{2}\sum_{k=1}^3\left(\frac{\partial M_{ij}}{\partial q_k}
+       +\frac{\partial M_{ik}}{\partial q_j}-\frac{\partial M_{jk}}{\partial q_i}\right)\dot q_k .
+    \label{eq:t3_christoffel}
+\end{equation}
+
+La derivación se hace con cálculo simbólico en \path{tarea3/modelo_dinamico_EL.m}. Para escribir el resultado de forma compacta se usan $s_i=\sin q_i$, $c_i=\cos q_i$, $s_{12}=\sin(q_1+q_2)$, $c_{12}=\cos(q_1+q_2)$ y $w=\dot q_1+\dot q_2$, y se agrupan las constantes del robot:
+\begin{equation}
+    \begin{aligned}
+    A&=I_{1zz}+m_1l_{c1}^2+(m_2+m_3+m_b)L_1^2, & \rho&=m_3r_3,\\
+    B&=I_{2yy}+m_2l_{c2}^2+m_3l_{c3}^2+m_bd_3^2, & I_r&=m_3 r_3^2,\\
+    S&=m_1 l_{c1}+(m_2+m_3+m_b)L_1, & \nu&=m_3l_{c3}r_3-I_{3xz},\\
+    h&=m_2l_{c2}+m_3l_{c3}+m_bd_3, & k&=I_{3xx}-I_{3yy}-I_r .
+    \end{aligned}
+    \label{eq:t3_constantes}
+\end{equation}
+Con los términos que dependen de la postura
+\begin{equation}
+    \begin{aligned}
+    D&=B+I_{3yy}+I_r+k s_3^2, & W&=\nu+L_1\rho c_2,\\
+    b&=L_1(h c_2+\rho s_2c_3), & \delta&=k s_3c_3,\\
+    \beta&=L_1(h s_2-\rho c_2c_3), & \mu&=\delta-L_1\rho s_2s_3,
+    \end{aligned}
+    \label{eq:t3_aux}
+\end{equation}
+el modelo dinámico inverso queda
+\begin{align}
+    M(q)&=\begin{pmatrix}
+      A+D+2b & D+b & W s_3\\
+      D+b & D & \nu s_3\\
+      W s_3 & \nu s_3 & I_{3zz}+I_r
+    \end{pmatrix},\label{eq:t3_M}\\[3pt]
+    C(q,\dot q)&=\begin{pmatrix}
+       -\beta\dot q_2+\mu\dot q_3 & -\beta w+\mu\dot q_3 & \mu w+W c_3\dot q_3\\
+       \beta\dot q_1+\delta\dot q_3 & \delta\dot q_3 & \delta w+\nu c_3\dot q_3\\
+       -\mu\dot q_1-\delta\dot q_2 & -\delta w & 0
+    \end{pmatrix},\label{eq:t3_C}\\[3pt]
+    G(q)&=g\begin{pmatrix}
+       S c_1 + h c_{12} +\rho s_{12}c_3 \\
+       h c_{12}+\rho s_{12}c_3 \\
+       \rho c_{12}s_3
+    \end{pmatrix}.\label{eq:t3_G}
+\end{align}
+
+El primer término de $G_1$ es el peso que carga sobre el hombro y depende de $q_1$. El segundo, $h\,c_{12}$, es el momento del antebrazo, la empuñadura y el brazo del paciente respecto al codo, y aparece en las dos articulaciones. Los términos en $\rho$ y $\nu$ se deben a la escuadra.
+
+\subsubsection{Significado y propiedades del modelo}
+
+\begin{itemize}
+    \item \textbf{La inercia depende de la postura.} $M_{11}$ es la inercia que nota el motor del hombro. Durante el ejercicio va de \TtMHombroMin{} a \TtMHombroMax~kg\,m$^2$, según lo estirado que esté el codo. La del codo, $M_{22}$, es casi constante, \TtMCodoMax~kg\,m$^2$.
+    \item \textbf{El hombro y el codo están acoplados.} $M_{12}$ llega a \TtMAcoplamientoMax~kg\,m$^2$, más que la propia inercia del codo. Por eso, acelerar una articulación exige par en la otra, y el control no puede ignorarlo.
+    \item \textbf{La muñeca está casi desacoplada.} $M_{13}$ y $M_{23}$ solo contienen los términos de la escuadra, de unas milésimas de kg\,m$^2$. Por eso, acelerar la muñeca apenas exige par en el hombro y en el codo. Es consecuencia de situar el centro de agarre sobre el eje de $q_3$.
+    \item \textbf{$M$ es simétrica y definida positiva.} La energía cinética es positiva con cualquier movimiento. Por tanto, $M$ siempre tiene inversa y las aceleraciones se pueden despejar, lo que permite simular el robot: $\ddot q=M^{-1}(\tau-C\dot q-G)$.
+    \item \textbf{$\dot M-2C$ es antisimétrica.} Los términos centrífugos y de Coriolis no aportan ni consumen energía. En consecuencia, la potencia de los motores es igual a la variación de la energía mecánica, $\dot q^T\tau=\frac{\mathrm d}{\mathrm dt}(\mathcal T+\mathcal U)$. Se usa más adelante como comprobación.
+    \item \textbf{El modelo es lineal en los parámetros dinámicos.} Las masas, los momentos estáticos y las inercias aparecen agrupados en las constantes de la Ecuación~\eqref{eq:t3_constantes}. En un prototipo, esas constantes podrían identificarse midiendo pares y movimientos.
+\end{itemize}
+
+\subsection{Pares durante el ejercicio}
+\label{sec:t3_pares}
+
+El modelo se evalúa en las \TtMuestras{} muestras de la trayectoria, para el hombre y para la mujer. Las velocidades y aceleraciones articulares se calculan con el Jacobiano (Ecuación~\eqref{eq:t2_diferencial}). La Figura~\ref{fig:t3_pares} muestra los pares y la Tabla~\ref{tab:t3_pares}, los máximos que servirán para seleccionar los motores.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{t3_pares.pdf}
+    \caption{Pares en las articulaciones durante el ejercicio. Cada gráfica tiene su propia escala.}
+    \label{fig:t3_pares}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \small
+    \begin{tabular}{@{}llrrrr@{}}
+        \toprule
+        \textbf{Articulación} & \textbf{Referencia} & $|\dot q|_{\text{máx}}$ & $|\ddot q|_{\text{máx}}$ & $|\tau|_{\text{máx}}$ & $\tau_{\text{ef}}$ \\
+        & & [rad/s] & [rad/s$^2$] & [N\,m] & [N\,m] \\
+        \midrule
+        \TtPares \\
+        \bottomrule
+    \end{tabular}
+    \caption{Velocidades, aceleraciones y pares máximos, en valor absoluto, y par eficaz durante el ejercicio.}
+    \label{tab:t3_pares}
+\end{table}
+
+De los resultados se extraen tres conclusiones:
+\begin{itemize}
+    \item \textbf{La gravedad domina.} En el hombro exige hasta \TtPicoG~N\,m, frente a \TtPicoInercia~N\,m de la inercia y \TtPicoCor~N\,m de los términos centrífugos y de Coriolis. El movimiento es lento, así que el robot se comporta casi como si estuviera parado en cada instante.
+    \item \textbf{Hay par aunque el robot no se mueva.} En la postura inicial, los motores deben sostener \TtReposo~N\,m en el hombro y \TtReposoC~N\,m en el codo. Por eso el control debe compensar la gravedad también en reposo.
+    \item \textbf{La muñeca apenas trabaja.} Necesita \TtPicoM~N\,m, porque la carga está sobre su eje. Este valor no incluye la resistencia del paciente al giro, que habrá que considerar al elegir el motor.
+\end{itemize}
+
+\subsubsection{Influencia de la masa del paciente}
+
+El valor de $m_b$ es la hipótesis que más afecta al resultado, así que se repite el cálculo con otras masas (Tabla~\ref{tab:t3_sensibilidad}). El robot necesita \TtRobotSolo~N\,m en el hombro solo para mover su propio peso. Cada \SI{25}{\kilogram} más de masa corporal añaden unos \SI{9}{\newton\meter} al hombro y \SI{5}{\newton\meter} al codo.
+
+\begin{table}[H]
+    \centering
+    \small
+    \begin{tabular}{@{}lrrrrr@{}}
+        \toprule
+        \textbf{Paciente [kg]} & $m_b$ [kg] & \multicolumn{2}{c}{\textbf{Hombro [N\,m]}} & \multicolumn{2}{c}{\textbf{Codo [N\,m]}} \\
+        & & $|\tau|_{\text{máx}}$ & $\tau_{\text{ef}}$ & $|\tau|_{\text{máx}}$ & $\tau_{\text{ef}}$ \\
+        \midrule
+        \TtSensibilidad \\
+        \bottomrule
+    \end{tabular}
+    \caption{Pares del hombro y del codo según la masa corporal del paciente. Se toma el mayor valor de las dos trayectorias. La fila de \SI{75}{\kilogram} es el caso de diseño.}
+    \label{tab:t3_sensibilidad}
+\end{table}
+
+\subsubsection{Inercia de los rotores y rozamiento}
+\label{sec:t3_rotores}
+
+En los cálculos anteriores el actuador es ideal: la masa del motor está incluida en el eslabón que lo lleva, pero no se cuenta el par que necesita su rotor para acelerar. Con un reductor de relación $n_i$, el rotor gira $n_i$ veces más rápido que la articulación, y su inercia $I_{m_i}$ se multiplica por $n_i^2$. Al añadir su energía cinética al lagrangiano, la ecuación pasa a ser~\cite{siciliano2009}
+\begin{equation}
+    \tau=\big(M(q)+M_m\big)\ddot q+C(q,\dot q)\,\dot q+G(q),\qquad
+    M_m=\operatorname{diag}\big(I_{m_i}\,n_i^2\big).
+    \label{eq:t3_rotor}
+\end{equation}
+
+Para estimar su efecto se usan los motores de la Tabla~\ref{tab:t3_motores}, con la inercia del rotor del catálogo~\cite{maxon}, y se suponen unas reducciones de 100, 100 y 50. La Tabla~\ref{tab:t3_rotores} y la Figura~\ref{fig:t3_rotores} recogen el resultado. No se incluye la inercia del propio reductor.
+
+\begin{table}[H]
+    \centering
+    \small
+    \begin{tabular}{@{}lrrrrrr@{}}
+        \toprule
+        \textbf{Articulación} & $I_m$ & $n$ & $I_m n^2$ & \multicolumn{3}{c}{\textbf{Par máximo [N\,m]}} \\
+        & [g\,cm$^2$] & & [kg\,m$^2$] & Rotor & Ideal & Con rotor \\
+        \midrule
+        \TtRotores \\
+        \bottomrule
+    \end{tabular}
+    \caption{Inercia de los rotores vista desde la articulación y su efecto en el par máximo. Se toma el mayor valor de las dos trayectorias.}
+    \label{tab:t3_rotores}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{t3_rotores.pdf}
+    \caption{Par del hombro con las dimensiones del hombre. Arriba, el par necesario para acelerar los eslabones y el rotor; abajo, el par total con y sin la inercia del rotor.}
+    \label{fig:t3_rotores}
+\end{figure}
+
+\begin{itemize}
+    \item \textbf{El rotor del hombro pide más par de inercia que todo el robot.} Necesita hasta \TtRotorH~N\,m, frente a \TtPicoInercia~N\,m de los eslabones y el brazo del paciente.
+    \item \textbf{El par máximo del hombro sube un \SI{\TtSubeRotorH}{\percent},} de \TtPicoH{} a \TtPicoRotorH~N\,m, y el eficaz, de \TtEficazH{} a \TtEficazRotorH~N\,m. El del codo apenas cambia, porque en su máximo la inercia del rotor resta par en vez de sumarlo. En la muñeca el máximo baja, porque la inercia y la gravedad actúan en sentidos opuestos.
+    \item \textbf{La reducción hace el robot más fácil de controlar.} $M_m$ es diagonal y constante. Sin ella, la inercia del hombro se multiplica por \TtRazonM{} a lo largo del ejercicio; con ella, solo por \TtRazonMRotor, y el acoplamiento pesa menos.
+\end{itemize}
+
+Los pares de la Tabla~\ref{tab:t3_pares} se mantienen como resultado de esta sección, con actuadores ideales. El aumento del hombro debe quedar cubierto por el coeficiente de seguridad con el que se elijan los motores.
+
+El rozamiento se modelaría sumando $F_v\dot q+F_s\operatorname{sgn}(\dot q)$, con una parte viscosa y otra de Coulomb. Los reductores Harmonic Drive introducen además cierta elasticidad en la articulación. Ninguno de los dos efectos se incluye, porque sus coeficientes dependen del conjunto que se elija finalmente y deben medirse o tomarse de su catálogo.
+
+\subsubsection{Fuerza ejercida por el paciente}
+
+El paciente también puede empujar la empuñadura. Si ejerce una fuerza $F$ sobre el robot, los motores deben compensarla con un par adicional que se obtiene con la traspuesta del Jacobiano de posición:
+\begin{equation}
+    \tau=M(q)\,\ddot q+C(q,\dot q)\,\dot q+G(q)-J_p^{(E)T}F .
+    \label{eq:t3_fuerza}
+\end{equation}
+La Tabla~\ref{tab:t3_fuerza} recoge el par adicional máximo que produce una fuerza de \SI{\TtFuerza}{\newton}. El modelo es lineal en $F$, así que para otra fuerza basta con multiplicar en proporción.
+
+\begin{table}[H]
+    \centering
+    \small
+    \begin{tabular}{@{}lrrr@{}}
+        \toprule
+        \textbf{Dirección de la fuerza} & \textbf{Hombro [N\,m]} & \textbf{Codo [N\,m]} & \textbf{Muñeca [N\,m]} \\
+        \midrule
+        \TtFuerzaFilas \\
+        \bottomrule
+    \end{tabular}
+    \caption{Par adicional máximo, en valor absoluto, por una fuerza del paciente de \SI{\TtFuerza}{\newton} en el plano del movimiento, en cualquier instante del ejercicio.}
+    \label{tab:t3_fuerza}
+\end{table}
+
+En la dirección más desfavorable, \SI{\TtFuerza}{\newton} exigen \TtFuerzaH~N\,m más en el hombro, un \SI{\TtFuerzaHPct}{\percent} de su par máximo. La muñeca no nota ninguna fuerza aplicada en el centro de agarre, porque está sobre su eje. En cambio, si el paciente gira el mango alrededor de ese eje, el momento llega íntegro a su motor, que no tiene otra carga importante. Una fuerza lateral tampoco exige par a ningún motor: la soporta la estructura. Estos valores servirán para definir las perturbaciones en el control.
+
+\subsection{Comprobaciones}
+
+\subsubsection{Modelo dinámico}
+
+El modelo se ha contrastado con un segundo método, el algoritmo recursivo de Newton--Euler~\cite{siciliano2009}, que no usa $M$, $C$ ni $G$. Primero recorre el robot de la base a la empuñadura para calcular las velocidades y aceleraciones de cada eslabón, en sus propios ejes:
+\begin{equation}
+    \begin{aligned}
+    \omega_i&=R_i^{i-1\,T}(\omega_{i-1}+\dot q_i z_0),\\
+    \dot\omega_i&=R_i^{i-1\,T}(\dot\omega_{i-1}+\ddot q_i z_0+\dot q_i\,\omega_{i-1}\times z_0),\\
+    \ddot p_i&=R_i^{i-1\,T}\ddot p_{i-1}+\dot\omega_i\times r_i+\omega_i\times(\omega_i\times r_i),\\
+    \ddot p_{Ci}&=\ddot p_i+\dot\omega_i\times r_{Ci}+\omega_i\times(\omega_i\times r_{Ci}).
+    \end{aligned}
+    \label{eq:t3_ne_ida}
+\end{equation}
+Después vuelve de la empuñadura a la base para calcular la fuerza $f_i$ y el momento $\mu_i$ de cada articulación, y con ellos su par:
+\begin{equation}
+    \begin{aligned}
+    f_i&=R_{i+1}^i f_{i+1}+m_i\ddot p_{Ci},\\
+    \mu_i&=R_{i+1}^i\mu_{i+1}-f_i\times(r_i+r_{Ci})+R_{i+1}^i f_{i+1}\times r_{Ci}+I_i\dot\omega_i+\omega_i\times(I_i\omega_i),\\
+    \tau_i&=\mu_i^T R_i^{i-1\,T}z_0 .
+    \end{aligned}
+    \label{eq:t3_ne_vuelta}
+\end{equation}
+Aquí $r_i$ va del origen del sistema $i-1$ al del sistema $i$, y $r_{Ci}$, de este último al centro de masas. La gravedad se introduce dando a la base una aceleración $\ddot p_0=-g_0$. La recursión de vuelta empieza con la fuerza que necesita la masa del paciente, $f_4=m_b\,\ddot p_3$, y con $\mu_4=0$.
+
+Las comprobaciones realizadas son:
+\begin{itemize}
+    \item \textbf{Derivación simbólica.} Las matrices de las Ecuaciones~\eqref{eq:t3_M} a~\eqref{eq:t3_G} coinciden de forma exacta con las ecuaciones de Lagrange.
+    \item \textbf{Cinemática.} Las posiciones, velocidades y aceleraciones articulares coinciden con las calculadas en la cinemática inversa y el Jacobiano, con diferencias menores que $10^{-6}$ (rad, rad/s y rad/s$^2$), debidas al redondeo del archivo.
+    \item \textbf{Newton--Euler.} Los pares simbólicos de los dos métodos son idénticos. En la trayectoria, la diferencia es menor que $10^{-12}$~N\,m. También coinciden $M$, $C\dot q$ y $G$ por separado, que se obtienen con el mismo algoritmo anulando los demás términos. Por ejemplo, $G$ es el par con $\dot q=\ddot q=0$.
+    \item \textbf{Datos del CAD.} Se repite el cálculo sumando fuerzas y momentos directamente en los ejes del CAD. El resultado es el mismo, así que los centros de masas y las inercias se han pasado bien a los ejes DH.
+    \item \textbf{Energía.} El trabajo de los motores es igual a la variación de la energía mecánica del robot en todo el ejercicio. La diferencia es menor que \SI{0.001}{\joule}, para una variación de \SI{\TtEnergiaRango}{\joule}.
+    \item \textbf{Propiedades de las matrices.} En todas las muestras $M$ es simétrica y definida positiva, y $\dot M-2C$ es antisimétrica.
+\end{itemize}
+
+\subsubsection{Resistencia y estabilidad}
+
+Se comprueba el caso estático más desfavorable: el brazo y el antebrazo extendidos en horizontal, con el peso del robot y el del brazo del paciente. Es una postura que los topes no permiten, así que los resultados quedan del lado de la seguridad. La Tabla~\ref{tab:t3_secciones} compara la tensión de cada sección con el límite elástico del aluminio 6061-T6, \SI{275}{\mega\pascal}~\cite{asm6061}.
+
+\begin{table}[H]
+    \centering
+    \small
+    \begin{tabular}{@{}lrrr@{}}
+        \toprule
+        \textbf{Sección} & $M_f$ [N\,m] & $\sigma$ [MPa] & \textbf{Coef. de seguridad} \\
+        \midrule
+        \TtSecciones \\
+        \bottomrule
+    \end{tabular}
+    \caption{Momento flector, tensión y coeficiente de seguridad en las secciones más cargadas.}
+    \label{tab:t3_secciones}
+\end{table}
+
+Las tensiones son muy bajas porque las secciones no se eligen por resistencia, sino por rigidez y por el tamaño de los motores que alojan. El peso del brazo del paciente solo produce una flecha de \TtFlecha~mm. Además, el margen cubre los esfuerzos involuntarios del paciente: haría falta una fuerza vertical adicional de unos \TtFuerzaAdm~N en la empuñadura para que el coeficiente de seguridad bajara a 3.
+
+La estabilidad es más restrictiva. En esa postura, el centro de masas queda a \TtMargenBase~mm del borde de la placa y el robot volcaría con unos \TtFuerzaVuelco~N adicionales en la empuñadura. Por eso, en un uso real, la base debería atornillarse al suelo.
+
+\subsection{Limitaciones}
+
+\begin{itemize}
+    \item La masa $m_b$ es una estimación para un adulto de \SI{75}{\kilogram}. Con el peso completo del brazo los pares son conservadores, pero no incluyen esfuerzos involuntarios, que se tratarán como perturbaciones en el control.
+    \item Las masas de los motores son aproximadas. La inercia de los rotores se ha estimado con unas reducciones supuestas, y no se modelan el rozamiento ni la elasticidad de los reductores.
+    \item El CAD incluye los taladros, pero no los tornillos, los rodamientos ni los cables.
+    \item El cálculo de tensiones usa modelos de viga. No incluye la concentración de tensiones en las uniones ni la fatiga.
+    \item Las interferencias se han comprobado en posturas concretas y entre las piezas del robot. La distancia al cuerpo del paciente debe verificarse al colocarlo.
+\end{itemize}

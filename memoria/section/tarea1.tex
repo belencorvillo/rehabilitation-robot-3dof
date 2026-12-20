@@ -1,8 +1,8 @@
 % Las cifras salen de generado/tarea1.tex, que escribe tarea1/tarea1.py. Aquí solo se edita el texto.
-\section{Definición de la tarea y análisis del espacio de trabajo (Tarea 1)}
+\section{Definición de la tarea y análisis del espacio de trabajo}
 \label{sec:tarea1}
 
-El robot debe reproducir un movimiento de rehabilitación que sea útil para el paciente y realizable con tres grados de libertad. En esta sección se elige ese movimiento, se mide en dos personas y se obtienen de él la trayectoria de referencia, el volumen de trabajo y los requisitos de velocidad y aceleración que usarán las demás tareas.
+El robot debe reproducir un movimiento de rehabilitación que sea útil para el paciente y realizable con tres grados de libertad. En esta sección se elige ese movimiento, se mide en dos personas y se obtienen de él la trayectoria de referencia, el volumen de trabajo y los requisitos de velocidad y aceleración que se usarán en el resto del diseño.
 
 \subsection{Selección de la tarea}
 
@@ -52,8 +52,7 @@ con $X$ hacia delante del paciente, $Z$ hacia arriba y el origen en el hombro. L
 
 \begin{table}[H]
     \centering
-    \caption{Movimiento capturado. Los valores inferiores corresponden al ciclo medio de cada persona.}
-    \label{tab:t1_captura}
+   
     \begin{tabular}{@{}lcc@{}}
         \toprule
         & \textbf{Hombre} & \textbf{Mujer} \\
@@ -75,6 +74,8 @@ con $X$ hacia delante del paciente, $Z$ hacia arriba y el origen en el hombro. L
         Aceleración máxima de la empuñadura [\si{\meter\per\second\squared}] & \AcelHombre & \AcelMujer \\
         \bottomrule
     \end{tabular}
+     \caption{Movimiento capturado. Los valores inferiores corresponden al ciclo medio de cada persona.}
+    \label{tab:t1_captura}
 \end{table}
 
 \begin{figure}[H]
@@ -92,8 +93,7 @@ El ejercicio empieza y termina en la misma postura de reposo: la muñeca en la m
 
 \begin{table}[H]
     \centering
-    \caption{Posturas de la referencia, con las dimensiones \DeDimensionante. Las coordenadas son las de la empuñadura respecto al hombro. De cada extremo se da el primer instante en que se alcanza el máximo.}
-    \label{tab:t1_posturas}
+    
     \begin{tabular}{@{}lccccccc@{}}
         \toprule
         \textbf{Postura} & $t$ [\si{\second}] & $x$ [\si{\meter}] & $z$ [\si{\meter}] & $\theta$ [\si{\degree}] & $\alpha$ [\si{\degree}] & $\beta$ [\si{\degree}] & $q_3$ [\si{\degree}] \\
@@ -104,6 +104,8 @@ El ejercicio empieza y termina en la misma postura de reposo: la muñeca en la m
         Final & \FilaFinal \\
         \bottomrule
     \end{tabular}
+    \caption{Posturas de la referencia, con las dimensiones \DeDimensionante. Las coordenadas son las de la empuñadura respecto al hombro. De cada extremo se da el primer instante en que se alcanza el máximo.}
+    \label{tab:t1_posturas}
 \end{table}
 
 \subsection{Trayectoria de referencia}
@@ -152,8 +154,7 @@ El volumen debe contener la referencia de las dos personas. Se calcula la envolv
 
 \begin{table}[H]
     \centering
-    \caption{Volumen de trabajo necesario, respecto al hombro del paciente.}
-    \label{tab:t1_volumen}
+   
     \begin{tabular}{@{}lc@{}}
         \toprule
         \textbf{Magnitud} & \textbf{Valor} \\
@@ -167,6 +168,8 @@ El volumen debe contener la referencia de las dos personas. Se calcula la envolv
         Distancia hombro--empuñadura, sin margen [\si{\meter}] & \VolRadio \\
         \bottomrule
     \end{tabular}
+     \caption{Volumen de trabajo necesario, respecto al hombro del paciente.}
+    \label{tab:t1_volumen}
 \end{table}
 
 \begin{figure}[H]
@@ -184,8 +187,7 @@ Las velocidades y aceleraciones se obtienen derivando de forma analítica las ec
 
 \begin{table}[H]
     \centering
-    \caption{Requisitos de la empuñadura para la referencia elegida.}
-    \label{tab:t1_requisitos}
+    
     \begin{tabular}{@{}lcc@{}}
         \toprule
         & \textbf{Hombre} & \textbf{Mujer} \\
@@ -197,14 +199,15 @@ Las velocidades y aceleraciones se obtienen derivando de forma analítica las ec
         Aceleración máxima de $q_3$ [\si{\radian\per\second\squared}] & \GiroAcel & \GiroAcel \\
         \bottomrule
     \end{tabular}
+    \caption{Requisitos de la empuñadura para la referencia elegida.}
+    \label{tab:t1_requisitos}
 \end{table}
 
 El robot debe alcanzar, por tanto, al menos \SI{\VelMax}{\meter\per\second} y \SI{\AcelMax}{\meter\per\second\squared} en la empuñadura, y \SI{\GiroVel}{\radian\per\second} y \SI{\GiroAcel}{\radian\per\second\squared} en su giro. La Tabla~\ref{tab:t1_variantes} muestra cuánto cambiarían estas cifras con otro ritmo. Con el ritmo capturado, la exigencia sería bastante mayor.
 
 \begin{table}[H]
     \centering
-    \caption{Efecto del ritmo sobre los requisitos, con la amplitud de la referencia y las dimensiones \DeDimensionante.}
-    \label{tab:t1_variantes}
+    
     \begin{tabular}{@{}cccccc@{}}
         \toprule
         \textbf{Factor} & $T$ [\si{\second}] & $v_{\max}$ [\si{\meter\per\second}] & $a_{\max}$ [\si{\meter\per\second\squared}] & $\dot q_{3,\max}$ [\si{\radian\per\second}] & $\ddot q_{3,\max}$ [\si{\radian\per\second\squared}] \\
@@ -212,6 +215,8 @@ El robot debe alcanzar, por tanto, al menos \SI{\VelMax}{\meter\per\second} y \S
         \FilasVariantes
         \bottomrule
     \end{tabular}
+    \caption{Efecto del ritmo sobre los requisitos, con la amplitud de la referencia y las dimensiones \DeDimensionante.}
+    \label{tab:t1_variantes}
 \end{table}
 
 \subsection{Limitaciones}

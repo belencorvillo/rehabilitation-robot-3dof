@@ -37,8 +37,7 @@ La distancia horizontal $x_h$ es una decisión de diseño. El robot debe trabaja
 
 \begin{table}[H]
     \centering
-    \caption{Margen mínimo de $q_2$ a las singularidades en función de la distancia horizontal entre el robot y el hombro. En negrita, el valor elegido.}
-    \label{tab:t2_xh}
+    
     \begin{tabular}{@{}cc@{}}
         \toprule
         $\boldsymbol{x_h}$ \textbf{[m]} & \textbf{Margen [°]} \\
@@ -50,6 +49,8 @@ La distancia horizontal $x_h$ es una decisión de diseño. El robot debe trabaja
         0.48 & 27.8 \\
         \bottomrule
     \end{tabular}
+    \caption{Margen mínimo de $q_2$ a las singularidades en función de la distancia horizontal entre el robot y el hombro. En negrita, el valor elegido.}
+    \label{tab:t2_xh}
 \end{table}
 
 Con el hombro en $(0.44,\,0,\,0.92)$~m, hay que expresar la trayectoria de la Tarea 1 en los ejes del robot. La Tarea 1 mide la posición $(x, z)$ de la empuñadura desde el hombro, con $x$ hacia delante del paciente y $z$ hacia arriba, mientras que el robot la mide desde $\{0\}$, en el suelo. En vertical basta con sumar la altura del hombro. En horizontal, como el paciente mira al robot, su sentido hacia delante es $-X_0$: cuando la mano avanza, se acerca al robot y $x_E$ disminuye. Por eso
@@ -117,8 +118,7 @@ Los límites de $q_1$ y $q_2$ son una decisión de diseño. Dejan unos \SI{20}{\
 
 \begin{table}[H]
     \centering
-    \caption{Límites articulares y recorrido de cada articulación durante el ejercicio.}
-    \label{tab:t2_limites}
+    
     \begin{tabular}{@{}lccc@{}}
         \toprule
         \textbf{Articulación} & \textbf{Límite inferior [°]} & \textbf{Límite superior [°]} & \textbf{Trayectoria [°]} \\
@@ -128,6 +128,8 @@ Los límites de $q_1$ y $q_2$ son una decisión de diseño. Dejan unos \SI{20}{\
         $q_3$ & $-50$ & $50$ & $[-50.0,\ 50.0]$ \\
         \bottomrule
     \end{tabular}
+    \caption{Límites articulares y recorrido de cada articulación durante el ejercicio.}
+    \label{tab:t2_limites}
 \end{table}
 
 \subsection{Modelo cinemático directo}
@@ -261,8 +263,7 @@ Coinciden con las derivadas numéricas de $q(t)$ (Figura~\ref{fig:t2_velocidades
 
 \begin{table}[H]
     \centering
-    \caption{Velocidades y aceleraciones articulares máximas durante el ejercicio.}
-    \label{tab:t2_velocidades}
+    
     \begin{tabular}{@{}lccc@{}}
         \toprule
         & $\boldsymbol{q_1}$ & $\boldsymbol{q_2}$ & $\boldsymbol{q_3}$ \\
@@ -271,6 +272,8 @@ Coinciden con las derivadas numéricas de $q(t)$ (Figura~\ref{fig:t2_velocidades
         $|\ddot{q}|_{\text{máx}}$ [rad/s$^2$] & 1.045 & 1.656 & 0.944 \\
         \bottomrule
     \end{tabular}
+    \caption{Velocidades y aceleraciones articulares máximas durante el ejercicio.}
+    \label{tab:t2_velocidades}
 \end{table}
 
 \begin{figure}[H]
@@ -357,6 +360,7 @@ Las elipses de manipulabilidad muestran cómo responde el robot en cada direcci�
 \end{figure}
 
 \subsection{Limitaciones}
+\label{ref:lim_2.7}
 
 \begin{itemize}
     \item La altura del hombro se ha estimado con proporciones antropométricas, suponiendo el tronco horizontal, y se ha fijado con las medidas del hombre. Con la altura real del hombro de la mujer (0.86~m), el margen a las singularidades sigue siendo de \SI{39.2}{\degree}, así que el mismo robot sirve para los dos sin moverlo. Si el paciente se coloca en otro sitio, hay que comprobar de nuevo el alcance y el margen; con unos \SI{40}{\degree}, el robot tolera desplazamientos moderados.

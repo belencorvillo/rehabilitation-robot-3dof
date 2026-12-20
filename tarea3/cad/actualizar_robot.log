@@ -1,0 +1,17 @@
+Fusion 2707.1.23
+Cotas: h0 = 100 mm, L1 = 420 mm, L2 = 340 mm, L3 = 80 mm, a3 = 0 mm
+Eslabon0_Base: 49.7429 kg, CdM [-0.0, 0.345, 19.203] mm
+Eslabon1_Brazo: 2.9467 kg, CdM [266.523, 0.0, 0.0] mm
+Eslabon2_Antebrazo: 2.0148 kg, CdM [149.141, -0.0, 0.0] mm
+Eslabon3_Empunadura: 0.4533 kg, CdM [53.794, 0.0, -12.937] mm
+Sólidos comprobados: 9
+Posturas: 72; con interferencias: 0
+Diferencia máxima con la referencia: hombre 0.731 mm, mujer 0.716 mm, contorno 0.922 mm
+Error máximo: CdM 2.3e-13 mm; cinemática directa 3.3e-12 mm
+Holgura empunadura_base: 110.4 mm en ['contorno', 132.9, -147.0, -60.0]
+Holgura empunadura_brazo: 123.7 mm en ['contorno', 132.9, -147.0, -60.0]
+Holgura antebrazo_base: 134.3 mm en ['contorno', 132.6, -147.0, 60.0]
+Altura mínima de la empuñadura sobre el suelo: 144.4 mm en ['contorno', 70.4, -112.2, 60.0]
+Exportados parametros.json, STEP y f3d.
+Imágenes guardadas.
+CORRECTO

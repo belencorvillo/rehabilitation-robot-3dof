@@ -1,0 +1,8 @@
+{
+  "autodeskProduct": "Fusion",
+  "type": "script",
+  "author": "Grupo de trabajo, UPM",
+  "description": {"": "Adapta el robot a las cotas de la Tarea 2, lo comprueba y exporta parametros.json, STEP, f3d e imagenes."},
+  "supportedOS": "windows|mac",
+  "editEnabled": true
+}
