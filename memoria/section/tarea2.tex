@@ -1,0 +1,370 @@
+% Conversión a LaTeX de memoria/tarea2.typ. Las figuras t2_* las generan los scripts de tarea2/ (MATLAB).
+\clearpage
+\section{Diseño cinemático (Tarea 2)}
+\label{sec:tarea2}
+
+\subsection{Arquitectura del robot}
+
+El ejercicio pendular consiste en un balanceo del brazo hacia delante y hacia atrás en un plano vertical, mientras la mano gira. Por lo tanto, la tarea tiene tres variables: la posición de la empuñadura en ese plano, $x$ y $z$, y su giro. El brazo robótico necesario para esta aplicación se elige con tres articulaciones de rotación (RRR), una por cada variable de la tarea:
+\begin{itemize}
+    \item \textbf{$\boldsymbol{q_1}$ (`hombro') y $\boldsymbol{q_2}$ (`codo'):} con ejes horizontales y paralelos entre sí, perpendiculares al plano de balanceo. Se encargan de mover la empuñadura dentro del plano $X_0 Z_0$.
+    \item \textbf{$\boldsymbol{q_3}$ (`muñeca'):} su eje va a lo largo del segundo eslabón y hace que la empuñadura gire sobre sí misma. Al girar $q_3$ cambia la orientación de la mano pero no su posición.
+\end{itemize}
+
+La Figura~\ref{fig:t2_esquema} muestra el robot en la postura inicial del ejercicio.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{t2_arquitectura.png}
+    \caption{Arquitectura del robot en la postura inicial del ejercicio, con los ejes de las tres articulaciones, la trayectoria de la empuñadura y el hombro del paciente.}
+    \label{fig:t2_esquema}
+\end{figure}
+
+\subsubsection{Colocación del robot y del paciente}
+
+El robot se apoya en el suelo sobre un pedestal de altura $H = 0.10$~m. El paciente se encuentra de pie frente a él, en la postura de Codman (Figura~\ref{fig:t2_escena}). El sistema de la base $\{0\}$ tiene el origen en el suelo, con $Z_0$ vertical hacia arriba y $X_0$ horizontal hacia el paciente. Como este mira el robot, su `delante' es el sentido $-X_0$.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\textwidth]{t2_escena_simple.pdf}
+    \caption{Paciente y robot durante el ejercicio.}
+    \label{fig:t2_escena}
+\end{figure}
+
+La Tarea 1 da la trayectoria respecto al hombro, por lo que se decide la posición del mismo respecto al robot. En la postura de Codman el tronco está casi horizontal, así que el hombro queda aproximadamente a la altura de la cadera. Con las mismas proporciones antropométricas de la Tarea 1~\cite{winter2009}, la cadera está a $0.530\,h$ del suelo. Se toma el hombre, que es el sujeto que dimensiona en la Tarea 1 por ser el más alto ($h = 1.74$~m), y resulta $\boldsymbol{z_h = 0.92}$~\textbf{m}.
+
+La distancia horizontal $x_h$ es una decisión de diseño. El robot debe trabajar lo más lejos posible de sus singularidades, que ocurren cuando el codo está completamente estirado o plegado. Si el hombro está demasiado cerca, los puntos más próximos obligan a plegar el codo y si está demasiado lejos, el extremo trasero del péndulo obliga a estirar el brazo. La Tabla~\ref{tab:t2_xh} muestra el margen mínimo a las singularidades para cada distancia horizontal $x_h$, con $z_h = 0.92$~m y las longitudes $L_1 = L_2 = 0.42$~m elegidas en el apartado~\ref{sec:t2_dimensiones}. El margen crece hasta $x_h = 0.45$~m y después cae rápido. Se elige $\boldsymbol{x_h = 0.44}$~\textbf{m}, un centímetro antes del máximo, para no quedar en el borde de esa caída.
+
+\begin{table}[H]
+    \centering
+    \caption{Margen mínimo de $q_2$ a las singularidades en función de la distancia horizontal entre el robot y el hombro. En negrita, el valor elegido.}
+    \label{tab:t2_xh}
+    \begin{tabular}{@{}cc@{}}
+        \toprule
+        $\boldsymbol{x_h}$ \textbf{[m]} & \textbf{Margen [°]} \\
+        \midrule
+        0.38 & 36.0 \\
+        0.42 & 38.7 \\
+        \textbf{0.44} & \textbf{40.2} \\
+        0.45 & 40.9 \\
+        0.48 & 27.8 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Con el hombro en $(0.44,\,0,\,0.92)$~m, hay que expresar la trayectoria de la Tarea 1 en los ejes del robot. La Tarea 1 mide la posición $(x, z)$ de la empuñadura desde el hombro, con $x$ hacia delante del paciente y $z$ hacia arriba, mientras que el robot la mide desde $\{0\}$, en el suelo. En vertical basta con sumar la altura del hombro. En horizontal, como el paciente mira al robot, su sentido hacia delante es $-X_0$: cuando la mano avanza, se acerca al robot y $x_E$ disminuye. Por eso
+\begin{equation}
+    x_E = 0.44 - x, \qquad y_E = 0, \qquad z_E = 0.92 + z.
+    \label{eq:t2_cambio}
+\end{equation}
+Por ejemplo, en el extremo delantero ($x = 0.298$~m) la empuñadura queda a $x_E = 0.142$~m del robot y en el trasero ($x = -0.302$~m), a $x_E = 0.742$~m. La coordenada $y_E$ es nula porque el balanceo y el robot están en el mismo plano.
+
+\subsubsection{Dimensiones de los eslabones}
+\label{sec:t2_dimensiones}
+
+Las longitudes de los eslabones, $L_1$ y $L_2$ tienen que cumplir dos condiciones:
+\begin{enumerate}
+    \item \textbf{Alcanzar toda la trayectoria.} La distancia $r$ de la empuñadura al eje de $q_1$ va de 0.288~m a 0.777~m con las medidas del hombre y de 0.329~m a 0.771~m con las de la mujer. El brazo plano solo llega a un punto si $|L_1 - L_2| < r < L_1 + L_2$, así que hace falta $L_1 + L_2 > 0.777$~m y $|L_1 - L_2| < 0.288$~m.
+    \item \textbf{Mantenerse lejos de las singularidades.} Con el codo totalmente estirado ($q_2 = \SI{0}{\degree}$) o plegado ($q_2 = \SI{-180}{\degree}$), el robot pierde un grado de libertad (Sección~\ref{sec:t2_singularidades}). Conviene que $q_2$ quede lo más lejos posible de esos valores durante todo el ejercicio.
+\end{enumerate}
+
+Para elegirlas se prueban todas las parejas $(L_1, L_2)$ entre 0.30~m y 0.60~m, de centímetro en centímetro. Para cada pareja se comprueba que alcanza las trayectorias de las dos personas y se calcula, con el teorema del coseno, el valor de $q_2$ en cada punto:
+\begin{equation}
+    \cos q_2 = \frac{r^2 - L_1^2 - L_2^2}{2 L_1 L_2}.
+    \label{eq:t2_coseno}
+\end{equation}
+El margen de la pareja es lo más cerca que pasa $q_2$ de cualquiera de las dos singularidades. La Figura~\ref{fig:t2_dimensionado} muestra el margen de todas las parejas. El mejor, \SI{40.6}{\degree}, se obtiene con un eslabón de 0.41~m y otro de 0.42~m; como el margen es simétrico en $L_1$ y $L_2$, da igual cuál vaya primero. Se redondea a $L_1 = L_2 = 0.42$~m, que pierde menos de medio grado (margen de \SI{40.2}{\degree}), simplifica la fabricación y da un alcance máximo de 0.84~m.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{t2_dimensionado.png}
+    \caption{Margen mínimo de $q_2$ a las singularidades en función de $L_1$ y $L_2$. La zona en blanco no alcanza toda la trayectoria. La estrella es el diseño elegido.}
+    \label{fig:t2_dimensionado}
+\end{figure}
+
+\subsubsection{Tabla DH}
+
+Los sistemas de referencia se colocan con el convenio estándar (Figura~\ref{fig:t2_dh}). El pedestal es una transformación fija, sin variable articular. Solo sube $H$ a lo largo de $Z_0$ y gira \SI{90}{\degree} alrededor de $X_0$ para dejar preparados los ejes del siguiente sistema. En la fila 1 se gira $q_1$ y se avanza $L_1$ a lo largo del primer eslabón. En la fila 2, como el siguiente eje de giro ($q_3$) va a lo largo del segundo eslabón y corta al de $q_2$, no hay desplazamiento porque el corte es en el mismo codo. El desfase de \SI{-90}{\degree} y $\alpha_2 = \SI{-90}{\degree}$ giran el sistema para que $z_2$ apunte a lo largo del segundo eslabón. En la fila 3 se gira $q_3$ y se avanza $L_2$ a lo largo de $z_2$ hasta el centro de la empuñadura; por eso $L_2$ aparece como $d_3$ y no como $a_3$.
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}[c]{0.49\textwidth}
+        \centering
+        \small
+        \setlength{\tabcolsep}{4.5pt}
+        \begin{tabular}{@{}lcccc@{}}
+            \toprule
+            \textbf{Eslabón} & $\boldsymbol{\theta_i}$ & $\boldsymbol{d_i}$ & $\boldsymbol{a_i}$ & $\boldsymbol{\alpha_i}$ \\
+            \midrule
+            Pedestal & $0$ & $H$ & $0$ & \SI{90}{\degree} \\
+            1 & $q_1$ & $0$ & $L_1$ & \SI{0}{\degree} \\
+            2 & $q_2 - \SI{90}{\degree}$ & $0$ & $0$ & \SI{-90}{\degree} \\
+            3 & $q_3$ & $L_2$ & $0$ & \SI{0}{\degree} \\
+            \bottomrule
+        \end{tabular}
+    \end{minipage}\hfill
+    \begin{minipage}[c]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{t2_ejes_dh.png}
+    \end{minipage}
+    \caption{Parámetros de Denavit--Hartenberg estándar (izquierda) y sistemas de referencia en la postura inicial, $q = [\SI{79.9}{\degree},\ \SI{-115.6}{\degree},\ \SI{0}{\degree}]$ (derecha). En rojo el eje $x$, en verde el $y$ y en azul el $z$, que es el eje de giro; $\{2\}$ (discontinuo) tiene el mismo origen que $\{1\}$.}
+    \label{fig:t2_dh}
+\end{figure}
+
+\subsubsection{Límites articulares}
+
+Los límites de $q_1$ y $q_2$ son una decisión de diseño. Dejan unos \SI{20}{\degree} de holgura alrededor del recorrido del ejercicio. Además, el de $q_2$ es siempre negativo para mantener la configuración de codo arriba. El límite de $q_3$ es el giro de la empuñadura fijado en la Tarea 1: la trayectoria llega justo a $\pm\SI{50}{\degree}$, así que esta articulación no tiene holgura. La Tabla~\ref{tab:t2_limites} los compara con lo que pide la trayectoria.
+
+\begin{table}[H]
+    \centering
+    \caption{Límites articulares y recorrido de cada articulación durante el ejercicio.}
+    \label{tab:t2_limites}
+    \begin{tabular}{@{}lccc@{}}
+        \toprule
+        \textbf{Articulación} & \textbf{Límite inferior [°]} & \textbf{Límite superior [°]} & \textbf{Trayectoria [°]} \\
+        \midrule
+        $q_1$ & $20$ & $150$ & $[39.7,\ 130.5]$ \\
+        $q_2$ & $-160$ & $-20$ & $[-139.8,\ -44.6]$ \\
+        $q_3$ & $-50$ & $50$ & $[-50.0,\ 50.0]$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Modelo cinemático directo}
+
+El modelo cinemático directo permite conocer la posición y la orientación de la empuñadura a partir de los valores de las articulaciones. Con él, se comprueba que la tabla DH es correcta y se obtiene el espacio de trabajo del robot. Se multiplican las matrices DH para obtener la cinemática directa simbólica, $T_0^3$: la posición de la empuñadura en función de $q_1$, $q_2$ y $q_3$. Con $s_1 = \sin q_1$, $c_1 = \cos q_1$, $s_{12} = \sin(q_1 + q_2)$, $c_{12} = \cos(q_1 + q_2)$, $s_3 = \sin q_3$ y $c_3 = \cos q_3$, se obtiene
+\begin{equation}
+    T_0^3 = \begin{pmatrix}
+        s_{12} c_3 & -s_{12} s_3 & c_{12} & L_1 c_1 + L_2 c_{12} \\
+        s_3 & c_3 & 0 & 0 \\
+        -c_{12} c_3 & c_{12} s_3 & s_{12} & H + L_1 s_1 + L_2 s_{12} \\
+        0 & 0 & 0 & 1
+    \end{pmatrix}.
+    \label{eq:t2_mcd}
+\end{equation}
+La última columna da la posición de la empuñadura:
+\begin{equation}
+    \begin{gathered}
+        x_E = L_1 \cos q_1 + L_2 \cos(q_1 + q_2), \qquad y_E = 0, \\
+        z_E = H + L_1 \sin q_1 + L_2 \sin(q_1 + q_2).
+    \end{gathered}
+    \label{eq:t2_posicion}
+\end{equation}
+La posición solo depende de $q_1$ y $q_2$. El ángulo $q_3$ aparece únicamente en la orientación, y la tercera columna, $z_2 = (c_{12}, 0, s_{12})$, es el eje de giro de la empuñadura. Para comprobar el modelo se evalúa la cinemática directa en la postura inicial que se obtuvo en el apartado anterior. El resultado coincide con ese primer punto de la referencia $(x_E, y_E, z_E) = (0.415,\,0,\,0.268)$, confirmando que la cadena de transformaciones es correcta.
+
+\subsubsection{Espacio de trabajo}
+
+Se recorren todas las combinaciones de $q_1$ y $q_2$ dentro de sus límites y se calcula dónde se queda la empuñadura. La nube de puntos son todos los sitios a los que puede llegar el robot. La Figura~\ref{fig:t2_espacio} muestra que la trayectoria y el volumen exigido por la Tarea 1 caen dentro del espacio de trabajo.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.49\textwidth]{t2_espacio_3d.png}\hfill
+    \includegraphics[width=0.49\textwidth]{t2_espacio_xz.png}
+    \caption{Espacio de trabajo de la empuñadura en vista 3D (izquierda) y en el plano $X_0 Z_0$ (derecha), con el volumen necesario de la Tarea 1 y la trayectoria de referencia.}
+    \label{fig:t2_espacio}
+\end{figure}
+
+\subsection{Modelo cinemático inverso}
+
+El modelo cinemático inverso resuelve el problema contrario: dado el punto al que debe llegar la empuñadura, calcula los valores articulares necesarios. Aplicado a cada instante de la Tarea 1, da la referencia articular que deberán seguir los motores.
+
+\subsubsection{Solución geométrica}
+
+Como la posición solo depende de $q_1$ y $q_2$, es como un robot 2R (Figura~\ref{fig:t2_mci_geometrica}). $q_2$ sale del triángulo $L_1$, $L_2$ y $r$ con el teorema del coseno. Llamando $x_p = x_E$ y $z_p = z_E - H$:
+\begin{equation}
+    \cos q_2 = \frac{x_p^2 + z_p^2 - L_1^2 - L_2^2}{2 L_1 L_2}, \qquad
+    q_2 = \operatorname{atan2}\!\left(-\sqrt{1 - \cos^2 q_2},\ \cos q_2\right).
+    \label{eq:t2_q2}
+\end{equation}
+
+Tiene dos soluciones: codo arriba ($q_2 < 0$) y codo abajo ($q_2 > 0$). Por otro lado, $q_1$ es la suma del ángulo de la recta de su eje a la empuñadura y del ángulo de esa recta y el eslabón 1. Finalmente, $q_3$ se obtiene directamente de la referencia, porque solo gira la empuñadura.
+\begin{equation}
+    q_1 = \operatorname{atan2}(z_p, x_p) - \operatorname{atan2}(L_2 \sin q_2,\ L_1 + L_2 \cos q_2), \qquad
+    q_3 = q_{3,\mathrm{ref}}.
+    \label{eq:t2_q1q3}
+\end{equation}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.49\textwidth}\centering\includegraphics[width=\textwidth]{t2_mci_geometrica.png}\caption{}\end{subfigure}\hfill
+    \begin{subfigure}[b]{0.49\textwidth}\centering\includegraphics[width=\textwidth]{t2_mci_soluciones.png}\caption{}\end{subfigure}
+    \caption{Cinemática inversa. (a) Las variables articulares se obtienen geométricamente: $q_2$ con el teorema del coseno en el triángulo formado por $L_1$, $L_2$ y $r$; $q_1 = \alpha + \beta$, y $q_3$ directamente de la referencia. (b) Soluciones de codo arriba y codo abajo en la postura inicial.}
+    \label{fig:t2_mci_geometrica}
+\end{figure}
+
+Una vez validada la postura inicial, la solución de codo arriba se aplica punto a punto a todos los instantes de la trayectoria de referencia. En cada uno se toman los valores de referencia y se calculan $q_2$ y $q_1$ con las mismas expresiones geométricas. Así se obtiene la referencia articular $q_{\mathrm{ref}}(t)$ que describe cómo debe moverse cada articulación durante todo el ejercicio (Figura~\ref{fig:t2_mci}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{t2_articulares.png}
+    \caption{Variables articulares a lo largo del ejercicio (codo arriba), con las dimensiones del hombre.}
+    \label{fig:t2_mci}
+\end{figure}
+
+\subsubsection{Comprobación}
+
+Es necesario comprobar que cada articulación se quede dentro de sus límites y que el codo del robot no choque con el suelo.
+
+\textbf{Postura inicial.} Se ha validado de dos maneras:
+\begin{itemize}
+    \item Se sustituyen las soluciones en el modelo directo (Ecuación~\eqref{eq:t2_posicion}).
+    \item Se emplea el método numérico de mínimos cuadrados amortiguados (DLS), $\Delta q = J^T (J J^T + \lambda^2 I)^{-1} K e$, partiendo de una postura alejada. Converge en 16 iteraciones, dando la misma solución que el método geométrico, $q = (79.86,\ -115.59,\ 0)\si{\degree}$.
+\end{itemize}
+
+\textbf{Trayectoria completa.} Se repite la comprobación sustituyendo las soluciones del modelo directo en todos los instantes de la trayectoria.
+
+La Figura~\ref{fig:t2_mci_geometrica}~(b) muestra las dos soluciones en la postura inicial y la Figura~\ref{fig:t2_mci}, las variables articulares a lo largo del ejercicio. Todas quedan dentro de sus límites (Tabla~\ref{tab:t2_limites}) y el codo del robot no baja de 0.37~m sobre el suelo.
+
+\subsection{Jacobiano}
+
+El Jacobiano relaciona las velocidades articulares con las velocidades de la tarea: $\dot{X} = J(q)\,\dot{q}$, donde $X = [x_E, y_E, q_3]^T$. Su finalidad en este trabajo es pasar las velocidades y aceleraciones de la empuñadura de la Tarea 1 al espacio articular. Con ellas se obtiene cómo debe moverse cada motor, esencial para la Tarea 4. Además, mediante su determinante se localizan las configuraciones singulares del robot y sirve como base para el estudio de manipulabilidad. Se calcula de dos formas y se comprueba que ambas coinciden.
+
+\subsubsection{Jacobiano analítico}
+
+Se obtiene derivando la cinemática directa ($X = [x_E, y_E, q_3]$) respecto a $q_1$, $q_2$ y $q_3$. Tiene una estructura de bloques: una parte $2 \times 2$ ($J_p$) que es el Jacobiano del brazo plano 2R y un 1 para $q_3$, que no influye en la posición.
+\begin{equation}
+    J(q) = \frac{\partial X}{\partial q} = \begin{pmatrix}
+        -L_1 s_1 - L_2 s_{12} & -L_2 s_{12} & 0 \\
+        L_1 c_1 + L_2 c_{12} & L_2 c_{12} & 0 \\
+        0 & 0 & 1
+    \end{pmatrix} = \begin{pmatrix} J_p & 0 \\ 0 & 1 \end{pmatrix}.
+    \label{eq:t2_jacobiano}
+\end{equation}
+
+\subsubsection{Jacobiano geométrico}
+
+Para articulaciones de rotación con $z_b = z_1 = (0, -1, 0)$ y $z_2 = (c_{12}, 0, s_{12})$:
+\begin{itemize}
+    \item \textbf{Velocidad lineal:} $J_{p,i} = z_{i-1} \times (p_E - p_{i-1})$.
+    \item \textbf{Velocidad angular:} $J_{o,i} = z_{i-1}$.
+\end{itemize}
+
+Las filas $x$ y $z$ de $J_p$ y la componente de la velocidad angular a lo largo del eje de la empuñadura, $z_2^T J_o$, coinciden exactamente con la Ecuación~\eqref{eq:t2_jacobiano}. La tercera columna de $J_p$ es nula porque la empuñadura está sobre el eje de $q_3$.
+
+\subsubsection{Determinante}
+
+\begin{equation}
+    \det J = L_1 L_2 \sin q_2.
+    \label{eq:t2_det}
+\end{equation}
+
+Se utilizará en el siguiente apartado para el análisis de las singularidades.
+
+\subsubsection{Velocidades y aceleraciones articulares}
+
+A partir de la velocidad y aceleración de la empuñadura que da la Tarea 1, se calcula cómo deben moverse los motores:
+\begin{equation}
+    \dot{q} = J^{-1} \dot{X}, \qquad \ddot{q} = J^{-1} (\ddot{X} - \dot{J} \dot{q}).
+    \label{eq:t2_diferencial}
+\end{equation}
+Coinciden con las derivadas numéricas de $q(t)$ (Figura~\ref{fig:t2_velocidades}), con diferencias de $6 \times 10^{-4}$~rad/s y $9 \times 10^{-4}$~rad/s$^2$ debidas solo a las diferencias finitas. La Tabla~\ref{tab:t2_velocidades} recoge los máximos, que usará la Tarea 4 para dimensionar los motores. La trayectoria articular completa se guarda en \path{tarea2/resultados/trayectoria_articular_hombre.csv}.
+
+\begin{table}[H]
+    \centering
+    \caption{Velocidades y aceleraciones articulares máximas durante el ejercicio.}
+    \label{tab:t2_velocidades}
+    \begin{tabular}{@{}lccc@{}}
+        \toprule
+        & $\boldsymbol{q_1}$ & $\boldsymbol{q_2}$ & $\boldsymbol{q_3}$ \\
+        \midrule
+        $|\dot{q}|_{\text{máx}}$ [rad/s] & 0.773 & 0.876 & 0.776 \\
+        $|\ddot{q}|_{\text{máx}}$ [rad/s$^2$] & 1.045 & 1.656 & 0.944 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.49\textwidth}\centering\includegraphics[width=\textwidth]{t2_velocidades.png}\caption{Velocidades}\end{subfigure}\hfill
+    \begin{subfigure}[b]{0.49\textwidth}\centering\includegraphics[width=\textwidth]{t2_aceleraciones.png}\caption{Aceleraciones}\end{subfigure}
+    \caption{Velocidades (a) y aceleraciones (b) articulares a lo largo del ejercicio, obtenidas con el Jacobiano: $\dot{q} = J^{-1} \dot{X}$ y $\ddot{q} = J^{-1} (\ddot{X} - \dot{J} \dot{q})$. Las tres articulaciones repiten un patrón periódico en cada ciclo del balanceo. En (a), la línea discontinua es la derivada numérica de $q(t)$ obtenida en la cinemática inversa; coincide con la continua, lo que valida el Jacobiano.}
+    \label{fig:t2_velocidades}
+\end{figure}
+
+\subsection{Singularidades}
+\label{sec:t2_singularidades}
+
+Las singularidades son posturas en las que el robot pierde movilidad: hay direcciones en las que la empuñadura no se puede mover y para moverse cerca de ahí las articulaciones necesitarían velocidades enormes. Ocurren cuando $\det J = 0$.
+
+\subsubsection{Determinante simbólico}
+
+Según la Ecuación~\eqref{eq:t2_det}, el Jacobiano solo pierde rango cuando $\sin q_2 = 0$:
+\begin{itemize}
+    \item $q_2 = \SI{0}{\degree}$: brazo estirado, en el borde exterior del espacio de trabajo.
+    \item $q_2 = \pm\SI{180}{\degree}$: brazo plegado, en el borde interior.
+\end{itemize}
+
+Las dos son singularidades de frontera. El determinante no depende de $q_1$ ni de $q_3$, de modo que el giro de la empuñadura nunca provoca singularidades.
+
+\subsubsection{Determinante en la trayectoria}
+
+A lo largo de la trayectoria, $q_2$ varía entre \SI{-139.8}{\degree} y \SI{-44.6}{\degree} (Figura~\ref{fig:t2_singularidades}). Quedan \SI{44.6}{\degree} de margen hasta el brazo estirado, en el extremo delantero del balanceo, y \SI{40.2}{\degree} hasta el brazo plegado, en el trasero. El valor absoluto del determinante va de 0.114~m$^2$ a 0.176~m$^2$, es decir, no baja del \SI{64.5}{\percent} de su máximo posible, $L_1 L_2$. La trayectoria no pasa por ninguna singularidad.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.49\textwidth}\centering\includegraphics[width=\textwidth]{t2_det.png}\caption{Determinante del Jacobiano}\end{subfigure}\hfill
+    \begin{subfigure}[b]{0.49\textwidth}\centering\includegraphics[width=\textwidth]{t2_q2_singularidades.png}\caption{Ángulo del codo $q_2$}\end{subfigure}
+    \caption{Determinante del Jacobiano y ángulo del codo a lo largo del ejercicio, con las configuraciones singulares.}
+    \label{fig:t2_singularidades}
+\end{figure}
+
+\subsection{Manipulabilidad}
+
+La manipulabilidad mide la facilidad con la que el robot mueve la empuñadura en cada postura. Cuanto más alta, mejor será la manipulabilidad. Sin embargo, si vale cero, el robot está en una singularidad.
+
+\subsubsection{Índices en la trayectoria}
+
+\textbf{Velocidad.} Se usan los índices de Yoshikawa~\cite{yoshikawa1985} para velocidad ($\mu_v$) y fuerza ($\mu_f$):
+\begin{equation}
+    \mu_v = \sqrt{\det(J J^T)} = L_1 L_2 |\sin q_2|, \qquad \mu_f = \frac{1}{\mu_v}.
+    \label{eq:t2_manipulabilidad}
+\end{equation}
+Durante el ejercicio, $\mu_v$ va de 0.114 a 0.176~m$^2$, y $\mu_f$ va de 5.7 a 8.8~m$^{-2}$. La Figura~\ref{fig:t2_indices} muestra su evolución y se puede ver que son opuestos. Donde el robot mueve la empuñadura con más velocidad, puede hacer menos fuerza y viceversa.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{t2_indices_manip.png}
+    \caption{Índices de manipulabilidad de velocidad y de fuerza a lo largo del ejercicio.}
+    \label{fig:t2_indices}
+\end{figure}
+
+\subsubsection{Mapa de manipulabilidad}
+
+Se recorre todo el espacio de trabajo (de codo arriba) y se colorea cada punto según su $\mu_v$. Encima, se dibuja en blanco la trayectoria (Figura~\ref{fig:t2_manipulabilidad}). Se puede comprobar que el ejercicio pasa por la zona de manipulabilidad alta, lejos de los bordes, que es donde se encuentran las singularidades.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{t2_mapa_yoshikawa.png}
+    \caption{Manipulabilidad $\mu_v$ en el espacio de trabajo (rama de codo arriba) y trayectoria de la empuñadura, en blanco.}
+    \label{fig:t2_manipulabilidad}
+\end{figure}
+
+\subsubsection{Elipses de manipulabilidad}
+
+Las elipses de manipulabilidad muestran cómo responde el robot en cada dirección. Se dibujan siete instantes repartidos a lo largo de la trayectoria. Solo se usa la parte de posición del Jacobiano, $J_p$ ($2 \times 2$), porque $q_3$ no desplaza.
+\begin{itemize}
+    \item \textbf{Elipse de velocidad:} indica hacia dónde puede mover el robot la empuñadura con más facilidad. Sus ejes son los autovectores de $J_p J_p^T$ y sus semiejes la raíz de los autovalores. Si los motores giran a una velocidad dada, la empuñadura se mueve más rápido en la dirección del eje largo (Figura~\ref{fig:t2_elipses}). Las elipses salen casi verticales, por lo que el robot mueve la empuñadura con más facilidad en vertical que a lo largo del balanceo.
+    \item \textbf{Elipse de fuerza:} tiene los mismos ejes pero longitudes invertidas. Donde el robot se mueve con dificultad, resiste bien a los empujes. Por eso salen las elipses giradas \SI{90}{\degree} respecto a las de velocidad.
+    \item \textbf{Isotropía:} es el cociente entre el semieje menor y mayor. Vale 1 si es un círculo, es decir, si el robot se comporta igual en todas direcciones, y tiende a cero cuando se acerca a una singularidad. A lo largo del ejercicio va de 0.21 a 0.6, siendo más baja en los extremos del balanceo donde el brazo está más plegado o estirado, pero nunca llega a anularse.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.49\textwidth}\centering\includegraphics[width=\textwidth]{t2_elipses_velocidad.png}\caption{Velocidad}\end{subfigure}\hfill
+    \begin{subfigure}[b]{0.49\textwidth}\centering\includegraphics[width=\textwidth]{t2_elipses_fuerza.png}\caption{Fuerza}\end{subfigure}
+    \caption{Elipses de manipulabilidad de la empuñadura en siete instantes del ejercicio (escaladas para dibujarlas).}
+    \label{fig:t2_elipses}
+\end{figure}
+
+\subsection{Limitaciones}
+
+\begin{itemize}
+    \item La altura del hombro se ha estimado con proporciones antropométricas, suponiendo el tronco horizontal, y se ha fijado con las medidas del hombre. Con la altura real del hombro de la mujer (0.86~m), el margen a las singularidades sigue siendo de \SI{39.2}{\degree}, así que el mismo robot sirve para los dos sin moverlo. Si el paciente se coloca en otro sitio, hay que comprobar de nuevo el alcance y el margen; con unos \SI{40}{\degree}, el robot tolera desplazamientos moderados.
+    \item El eje de $q_3$ sigue el segundo eslabón del robot, no el antebrazo del paciente. Durante el ejercicio, el ángulo entre ambos varía entre \SI{62}{\degree} y \SI{125}{\degree}. Por tanto, el giro de la empuñadura no es una pronosupinación pura. Con tres grados de libertad no se puede colocar la mano en el plano y, a la vez, alinear el eje de giro con el antebrazo.
+    \item El sentido positivo de $q_3$ en el robot debe coincidir con el de la Tarea 1. Se fija al montar el actuador.
+    \item La trayectoria de $q_3$ llega justo a su límite de $\pm\SI{50}{\degree}$, así que esa articulación no tiene holgura. Si se quiere margen, el actuador debería permitir algo más, por ejemplo $\pm\SI{60}{\degree}$, manteniendo $\pm\SI{50}{\degree}$ como recorrido del ejercicio.
+    \item El robot solo mueve la empuñadura en el plano del balanceo ($y_E = 0$). No puede seguir desviaciones laterales del paciente, como las de $\pm 5$~cm que la Tarea 1 incluye en el volumen de trabajo; esas desviaciones tendrían que absorberse con el agarre o la colocación del paciente.
+    \item Las elipses de velocidad son casi verticales en todo el recorrido, mientras que la trayectoria es casi horizontal. El robot mueve la empuñadura con más facilidad en vertical que a lo largo del balanceo, y la isotropía baja hasta 0.21 en los extremos. A cambio, resiste mejor las fuerzas en la dirección del balanceo. Las velocidades articulares necesarias son moderadas (Tabla~\ref{tab:t2_velocidades}), así que no limita el ejercicio, pero conviene tenerlo en cuenta en el control.
+\end{itemize}
+
+Además, el diseño mecánico de la Tarea 3 tiene que partir de las longitudes obtenidas aquí, $L_1 = L_2 = 0.42$~m, y del centro de la empuñadura sobre el eje de $q_3$.
