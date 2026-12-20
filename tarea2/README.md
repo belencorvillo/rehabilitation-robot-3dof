@@ -79,7 +79,7 @@ A lo largo de la trayectoria, |det(J)| va de 0,114 a 0,176 m² (como mínimo, el
 ## 6. Manipulabilidad
 - **Índices:** μv = L1·L2·|sin q2|, con mínimo 0,114, media 0,148 y máximo 0,176 (el máximo posible). μf = 1/μv, entre 5,7 y 8,8.
 - **Mapa de Yoshikawa** en el plano XZ (rama de codo arriba): la trayectoria cae en la zona de manipulabilidad alta.
-- **Elipses de velocidad y fuerza** en 7 puntos: la isotropía va de 0,21 a 0,60. Es más baja en los extremos del balanceo.
+- **Elipses de velocidad y fuerza** en 7 puntos. En toda la trayectoria, la isotropía va de 0,16 a 0,62. Es más baja en el extremo trasero del balanceo, donde el brazo está más estirado.
 
 ## Decisiones de diseño que hay que validar con el grupo
 1. **L1 = L2 = 0,42 m**. La Tarea 3 (CAD e inercias) tiene que partir de estas medidas.

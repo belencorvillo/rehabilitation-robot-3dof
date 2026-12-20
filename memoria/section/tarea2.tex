@@ -298,7 +298,7 @@ Las dos son singularidades de frontera. El determinante no depende de $q_1$ ni d
 
 \subsubsection{Determinante en la trayectoria}
 
-A lo largo de la trayectoria, $q_2$ varía entre \SI{-139.8}{\degree} y \SI{-44.6}{\degree} (Figura~\ref{fig:t2_singularidades}). Quedan \SI{44.6}{\degree} de margen hasta el brazo estirado, en el extremo delantero del balanceo, y \SI{40.2}{\degree} hasta el brazo plegado, en el trasero. El valor absoluto del determinante va de 0.114~m$^2$ a 0.176~m$^2$, es decir, no baja del \SI{64.5}{\percent} de su máximo posible, $L_1 L_2$. La trayectoria no pasa por ninguna singularidad.
+A lo largo de la trayectoria, $q_2$ varía entre \SI{-139.8}{\degree} y \SI{-44.6}{\degree} (Figura~\ref{fig:t2_singularidades}). Quedan \SI{44.6}{\degree} de margen hasta el brazo estirado, en el extremo trasero del balanceo, y \SI{40.2}{\degree} hasta el brazo plegado, en el delantero. Esto se debe a que el robot está delante del paciente: cuando la mano avanza, la empuñadura se acerca a la base y el brazo se pliega. El valor absoluto del determinante va de 0.114~m$^2$ a 0.176~m$^2$, es decir, no baja del \SI{64.5}{\percent} de su máximo posible, $L_1 L_2$. La trayectoria no pasa por ninguna singularidad.
 
 \begin{figure}[H]
     \centering
@@ -345,7 +345,7 @@ Las elipses de manipulabilidad muestran cómo responde el robot en cada direcci�
 \begin{itemize}
     \item \textbf{Elipse de velocidad:} indica hacia dónde puede mover el robot la empuñadura con más facilidad. Sus ejes son los autovectores de $J_p J_p^T$ y sus semiejes la raíz de los autovalores. Si los motores giran a una velocidad dada, la empuñadura se mueve más rápido en la dirección del eje largo (Figura~\ref{fig:t2_elipses}). Las elipses salen casi verticales, por lo que el robot mueve la empuñadura con más facilidad en vertical que a lo largo del balanceo.
     \item \textbf{Elipse de fuerza:} tiene los mismos ejes pero longitudes invertidas. Donde el robot se mueve con dificultad, resiste bien a los empujes. Por eso salen las elipses giradas \SI{90}{\degree} respecto a las de velocidad.
-    \item \textbf{Isotropía:} es el cociente entre el semieje menor y mayor. Vale 1 si es un círculo, es decir, si el robot se comporta igual en todas direcciones, y tiende a cero cuando se acerca a una singularidad. A lo largo del ejercicio va de 0.21 a 0.6, siendo más baja en los extremos del balanceo donde el brazo está más plegado o estirado, pero nunca llega a anularse.
+    \item \textbf{Isotropía:} es el cociente entre el semieje menor y mayor. Vale 1 si es un círculo, es decir, si el robot se comporta igual en todas direcciones, y tiende a cero cuando se acerca a una singularidad. A lo largo del ejercicio va de 0.16 a 0.62. Es más baja en el extremo trasero del balanceo, donde el brazo está más estirado, pero nunca llega a anularse.
 \end{itemize}
 
 \begin{figure}[H]
@@ -364,7 +364,7 @@ Las elipses de manipulabilidad muestran cómo responde el robot en cada direcci�
     \item El sentido positivo de $q_3$ en el robot debe coincidir con el de la Tarea 1. Se fija al montar el actuador.
     \item La trayectoria de $q_3$ llega justo a su límite de $\pm\SI{50}{\degree}$, así que esa articulación no tiene holgura. Si se quiere margen, el actuador debería permitir algo más, por ejemplo $\pm\SI{60}{\degree}$, manteniendo $\pm\SI{50}{\degree}$ como recorrido del ejercicio.
     \item El robot solo mueve la empuñadura en el plano del balanceo ($y_E = 0$). No puede seguir desviaciones laterales del paciente, como las de $\pm 5$~cm que la Tarea 1 incluye en el volumen de trabajo; esas desviaciones tendrían que absorberse con el agarre o la colocación del paciente.
-    \item Las elipses de velocidad son casi verticales en todo el recorrido, mientras que la trayectoria es casi horizontal. El robot mueve la empuñadura con más facilidad en vertical que a lo largo del balanceo, y la isotropía baja hasta 0.21 en los extremos. A cambio, resiste mejor las fuerzas en la dirección del balanceo. Las velocidades articulares necesarias son moderadas (Tabla~\ref{tab:t2_velocidades}), así que no limita el ejercicio, pero conviene tenerlo en cuenta en el control.
+    \item Las elipses de velocidad son casi verticales en todo el recorrido, mientras que la trayectoria es casi horizontal. El robot mueve la empuñadura con más facilidad en vertical que a lo largo del balanceo, y la isotropía baja hasta 0.16 en el extremo trasero. A cambio, resiste mejor las fuerzas en la dirección del balanceo. Las velocidades articulares necesarias son moderadas (Tabla~\ref{tab:t2_velocidades}), así que no limita el ejercicio, pero conviene tenerlo en cuenta en el control.
 \end{itemize}
 
 Además, el diseño mecánico de la Tarea 3 tiene que partir de las longitudes obtenidas aquí, $L_1 = L_2 = 0.42$~m, y del centro de la empuñadura sobre el eje de $q_3$.

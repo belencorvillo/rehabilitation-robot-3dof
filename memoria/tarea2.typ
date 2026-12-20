@@ -215,11 +215,11 @@ La @fig:t2_mci_geometrica (b) muestra las dos soluciones en la postura inicial y
 
 == Jacobiano
 
-El Jacobiano relaciona las velocidades articulares con las velocidades de la tarea: $dot(X)=J(q)dot(q)$, donde $X=[x_E, y_E, q_3]^T$. Su finalidad en este trabajo es pasar las velocidades y aceleraciones de la empuñadura de la Tarea 1 al espacio articular. Con ellas se obtiene cómo debe moverse cada motor, esencial para la Tarea 4. Además, mediante su determinante se localizan las configuraciones singulares del robot y sirve como base para el estudio de manipulabilidad. Se calcula de dos formas y se comprueba que ambas coinciden.
+El Jacobiano relaciona las velocidades articulares con las velocidades de la tarea: $dot(X)=J(q)dot(q)$, donde $X=[x_E, z_E, q_3]^T$. Su finalidad en este trabajo es pasar las velocidades y aceleraciones de la empuñadura de la Tarea 1 al espacio articular. Con ellas se obtiene cómo debe moverse cada motor, esencial para la Tarea 4. Además, mediante su determinante se localizan las configuraciones singulares del robot y sirve como base para el estudio de manipulabilidad. Se calcula de dos formas y se comprueba que ambas coinciden.
 
 === Jacobiano analítico
 
-Se obtiene derivando la cinemática directa ($X = [x_E, y_E, q_3]$) respecto a $q_1, q_2$ y $q_3$. Tiene una estructura de bloques: una parte $2 times 2$ ($J_p$) que es el Jacobiano del brazo plano 2R y un 1 para $q_3$, que no influye en la posición.
+Se obtiene derivando la cinemática directa ($X = [x_E, z_E, q_3]$) respecto a $q_1, q_2$ y $q_3$. Tiene una estructura de bloques: una parte $2 times 2$ ($J_p$) que es el Jacobiano del brazo plano 2R y un 1 para $q_3$, que no influye en la posición.
 
 $ J(q) = (partial X) / (partial q) = mat(
   -L_1 s_1 - L_2 s_(12), -L_2 s_(12), 0;
@@ -281,7 +281,7 @@ Las dos son singularidades de frontera. El determinante no depende de $q_1$ ni d
 
 === Determinante en la trayectoria
 
-A lo largo de la trayectoria, $q_2$ varía entre $-139.8°$ y $-44.6°$ (@fig:t2_singularidades). Quedan $44.6°$ de margen hasta el brazo estirado, en el extremo delantero del balanceo, y $40.2°$ hasta el brazo plegado, en el trasero. El valor absoluto del determinante va de 0.114 m² a 0.176 m², es decir, no baja del 64.5 % de su máximo posible, $L_1 L_2$. La trayectoria no pasa por ninguna singularidad.
+A lo largo de la trayectoria, $q_2$ varía entre $-139.8°$ y $-44.6°$ (@fig:t2_singularidades). Quedan $44.6°$ de margen hasta el brazo estirado, en el extremo trasero del balanceo, y $40.2°$ hasta el brazo plegado, en el delantero. Esto se debe a que el robot está delante del paciente: cuando la mano avanza, la empuñadura se acerca a la base y el brazo se pliega. El valor absoluto del determinante va de 0.114 m² a 0.176 m², es decir, no baja del 64.5 % de su máximo posible, $L_1 L_2$. La trayectoria no pasa por ninguna singularidad.
 
 #figure(
   grid(columns: 2, gutter: 0.5em,
@@ -324,7 +324,7 @@ Las elipses de manipulabilidad muestran cómo responde el robot en cada direcci�
 
 - *Elipse de fuerza:* tiene los mismos ejes pero longitudes invertidas. Donde el robot se mueve con dificultad, resiste bien a los empujes. Por eso salen las elipses giradas $90°$ respecto a las de velocidad. 
 
-- *Isotropía:* es el cociente entre el semieje menor y mayor. Vale 1 si es un círculo, es decir, si el robot se comporta igual en todas direcciones, y tiende a cero cuando se acerca a una singularidad. A lo largo del ejercicio va de 0.21 a 0.6, siendo más baja en los extremos del balanceo donde el brazo está más plegado o estirado, pero nunca llega a anularse.
+- *Isotropía:* es el cociente entre el semieje menor y mayor. Vale 1 si es un círculo, es decir, si el robot se comporta igual en todas direcciones, y tiende a cero cuando se acerca a una singularidad. A lo largo del ejercicio va de 0.16 a 0.62. Es más baja en el extremo trasero del balanceo, donde el brazo está más estirado, pero nunca llega a anularse.
 
 
 #figure(
@@ -342,7 +342,7 @@ Las elipses de manipulabilidad muestran cómo responde el robot en cada direcci�
 - El sentido positivo de $q_3$ en el robot debe coincidir con el de la Tarea 1. Se fija al montar el actuador.
 - La trayectoria de $q_3$ llega justo a su límite de $plus.minus 50°$, así que esa articulación no tiene holgura. Si se quiere margen, el actuador debería permitir algo más, por ejemplo $plus.minus 60°$, manteniendo $plus.minus 50°$ como recorrido del ejercicio.
 - El robot solo mueve la empuñadura en el plano del balanceo ($y_E = 0$). No puede seguir desviaciones laterales del paciente, como las de $plus.minus 5$ cm que la Tarea 1 incluye en el volumen de trabajo; esas desviaciones tendrían que absorberse con el agarre o la colocación del paciente.
-- Las elipses de velocidad son casi verticales en todo el recorrido, mientras que la trayectoria es casi horizontal. El robot mueve la empuñadura con más facilidad en vertical que a lo largo del balanceo, y la isotropía baja hasta 0.21 en los extremos. A cambio, resiste mejor las fuerzas en la dirección del balanceo. Las velocidades articulares necesarias son moderadas (@tab:t2_velocidades), así que no limita el ejercicio, pero conviene tenerlo en cuenta en el control.
+- Las elipses de velocidad son casi verticales en todo el recorrido, mientras que la trayectoria es casi horizontal. El robot mueve la empuñadura con más facilidad en vertical que a lo largo del balanceo, y la isotropía baja hasta 0.16 en el extremo trasero. A cambio, resiste mejor las fuerzas en la dirección del balanceo. Las velocidades articulares necesarias son moderadas (@tab:t2_velocidades), así que no limita el ejercicio, pero conviene tenerlo en cuenta en el control.
 
 Además, el diseño mecánico de la Tarea 3 tiene que partir de las longitudes obtenidas aquí, $L_1 = L_2 = 0.42$ m, y del centro de la empuñadura sobre el eje de $q_3$.
 

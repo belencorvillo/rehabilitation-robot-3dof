@@ -110,3 +110,15 @@ for k = 1:7
     s = sqrt(eig(Jp*Jp'));
     fprintf('t = %.2f s: semiejes = [%.3f %.3f], isotropía = %.2f\n', t(i), min(s), max(s), min(s)/max(s));
 end
+
+% isotropía en toda la trayectoria (los 7 instantes no incluyen el mínimo)
+iso = zeros(1, N);
+for i = 1:N
+    J = get_Jacobian(q_ref(1,i), q_ref(2,i), q_ref(3,i), H, L1, L2);
+    s = svd(J(1:2,1:2)); % semiejes de la elipse, de mayor a menor
+    iso(i) = s(2)/s(1);
+end
+[iso_min, i_min] = min(iso);
+[iso_max, i_max] = max(iso);
+fprintf('Isotropía en toda la trayectoria: mín = %.2f (q2 = %.1fº), máx = %.2f (q2 = %.1fº)\n', ...
+    iso_min, rad2deg(q_ref(2,i_min)), iso_max, rad2deg(q_ref(2,i_max)));
