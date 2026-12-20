@@ -217,11 +217,11 @@ La Figura~\ref{fig:t2_mci_geometrica}~(b) muestra las dos soluciones en la postu
 
 \subsection{Jacobiano}
 
-El Jacobiano relaciona las velocidades articulares con las velocidades de la tarea: $\dot{X} = J(q)\,\dot{q}$, donde $X = [x_E, y_E, q_3]^T$. Su finalidad en este trabajo es pasar las velocidades y aceleraciones de la empuñadura de la Tarea 1 al espacio articular. Con ellas se obtiene cómo debe moverse cada motor, esencial para la Tarea 4. Además, mediante su determinante se localizan las configuraciones singulares del robot y sirve como base para el estudio de manipulabilidad. Se calcula de dos formas y se comprueba que ambas coinciden.
+El Jacobiano relaciona las velocidades articulares con las velocidades de la tarea: $\dot{X} = J(q)\,\dot{q}$, donde $X = [x_E, z_E, q_3]^T$. Su finalidad en este trabajo es pasar las velocidades y aceleraciones de la empuñadura de la Tarea 1 al espacio articular. Con ellas se obtiene cómo debe moverse cada motor, esencial para la Tarea 4. Además, mediante su determinante se localizan las configuraciones singulares del robot y sirve como base para el estudio de manipulabilidad. Se calcula de dos formas y se comprueba que ambas coinciden.
 
 \subsubsection{Jacobiano analítico}
 
-Se obtiene derivando la cinemática directa ($X = [x_E, y_E, q_3]$) respecto a $q_1$, $q_2$ y $q_3$. Tiene una estructura de bloques: una parte $2 \times 2$ ($J_p$) que es el Jacobiano del brazo plano 2R y un 1 para $q_3$, que no influye en la posición.
+Se obtiene derivando la cinemática directa ($X = [x_E, z_E, q_3]$) respecto a $q_1$, $q_2$ y $q_3$. Tiene una estructura de bloques: una parte $2 \times 2$ ($J_p$) que es el Jacobiano del brazo plano 2R y un 1 para $q_3$, que no influye en la posición.
 \begin{equation}
     J(q) = \frac{\partial X}{\partial q} = \begin{pmatrix}
         -L_1 s_1 - L_2 s_{12} & -L_2 s_{12} & 0 \\
