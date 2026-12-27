@@ -8,3 +8,7 @@ antigravity-output.log
 
 antigravity-*.log
 entrada/plantilla/
+
+slprj/
+*.slxc
+*.autosave

@@ -1,0 +1,157 @@
+43w5% Las cifras salen de tarea5/resultados/resumen.json, que escribe tarea5/resultados_tarea5.m.
+\clearpage
+\section{Entorno de simulación}
+\label{sec:tarea5}
+
+En esta sección se construye un gemelo digital del robot en Simscape Multibody, con su geometría, sus parámetros inerciales, los actuadores elegidos y la carga del brazo del paciente. El modelo se usa de dos formas. En dinámica inversa se impone el movimiento del ejercicio y se miden los pares, lo que permite validar el modelo. En dinámica directa son los motores los que mueven el robot, y es la planta sobre la que se diseñará el control.
+
+\subsection{Construcción del modelo}
+
+El modelo reproduce la cadena del robot: una base fija, tres articulaciones de revolución y cuatro eslabones (Figura~\ref{fig:t5_modelo}). Todos los datos se leen de los resultados del diseño mecánico y del dimensionado de actuadores, sin copiarlos a mano, para que un cambio en ellos llegue a la simulación. La Tabla~\ref{tab:t5_elementos} resume cómo se representa cada elemento.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{t5_modelo.png}
+    \caption{Modelo de Simscape Multibody para la dinámica directa. Arriba, la cadena mecánica; debajo, los motores, las entradas de par y de fuerza y las salidas.}
+    \label{fig:t5_modelo}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \small
+    \begin{tabular}{@{}lll@{}}
+        \toprule
+        \textbf{Elemento} & \textbf{Representación} & \textbf{Origen de los datos} \\
+        \midrule
+        Geometría & Un archivo STEP por eslabón & CAD (Figura~\ref{fig:t3_eslabones}) \\
+        Parámetros inerciales & Masa, centro de masas y tensor de inercia & Tablas~\ref{tab:t3_cdm} y~\ref{tab:t3_inercias} \\
+        Actuadores & Par limitado, inercia del rotor y reductor & Tablas~\ref{tab:t4_reductores} y~\ref{tab:t4_motores} \\
+        Brazo del paciente & Masa puntual de \TtCarga~kg en la empuñadura & Ecuación~\eqref{eq:t3_carga} \\
+        Gravedad & \SI{9.81}{\meter\per\second\squared} en $-z$ & Modelo dinámico \\
+        \bottomrule
+    \end{tabular}
+    \caption{Elementos del modelo de simulación.}
+    \label{tab:t5_elementos}
+\end{table}
+
+Tres decisiones aseguran que el modelo sea fiel al robot diseñado:
+\begin{itemize}
+    \item \textbf{Las inercias se introducen de forma explícita.} Simscape puede calcularlas a partir de la geometría, pero con una única densidad por pieza. Los eslabones combinan aluminio, acero, caucho y motores, así que ese cálculo sería incorrecto. Los valores del CAD ya incluyen el motor que lleva cada eslabón, por lo que su masa no se suma otra vez.
+    \item \textbf{Los ejes se orientan según el modelo cinemático.} Las articulaciones de Simscape giran siempre alrededor de su eje $z$. Antes de cada una se añade un cambio de ejes que lo alinea con el eje real, con el mismo sentido positivo que en el diseño cinemático. Así los ángulos se usan sin cambios de signo.
+    \item \textbf{Se conserva la separación entre el brazo y el antebrazo.} La mano se mueve a 138~mm del centro de la base, como en el CAD.
+\end{itemize}
+
+\subsection{Modelo de los actuadores}
+\label{sec:t5_actuadores}
+
+Cada actuador recibe el par pedido en la articulación, lo limita, lo divide por la reducción $n$ y lo aplica a un rotor unido al reductor (Figura~\ref{fig:t5_motor}). El límite es el menor entre el par pico admisible del reductor y el que permite el controlador del motor: \SI{110}{\newton\meter} en el hombro, \SI{57}{\newton\meter} en el codo y \SI{8.1}{\newton\meter} en la muñeca. La inercia del rotor incluye la del reductor, $J_{\text{act}}$.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.78\textwidth]{t5_motor.png}
+    \caption{Actuador del hombro. Los del codo y la muñeca tienen la misma estructura.}
+    \label{fig:t5_motor}
+\end{figure}
+
+El modelo incluye los efectos que influyen en el movimiento y deja fuera dos:
+\begin{itemize}
+    \item \textbf{El circuito eléctrico del motor.} Su constante de tiempo, $L/R$, es de \SI{1.3}{\milli\second} como máximo, mientras que el ejercicio dura \TtTiempo~s y cada oscilación, varios segundos. La corriente alcanza su valor casi al instante, así que basta con calcularla, junto con la tensión, mediante la Ecuación~\eqref{eq:t4_traslado}.
+    \item \textbf{Las pérdidas del reductor en el movimiento.} El rendimiento $\eta=0.75$ solo se aplica al calcular la corriente y la tensión, igual que en el dimensionado de actuadores. En la realidad, las pérdidas se oponen al movimiento y cambian según el motor empuje o frene. Representarlas exigiría un modelo de rozamiento identificado con ensayos.
+\end{itemize}
+
+\subsection{Dinámica inversa: reproducción del ejercicio}
+\label{sec:t5_inversa}
+
+Se imponen en las articulaciones los ángulos, velocidades y aceleraciones de la trayectoria terapéutica, y Simscape calcula los pares necesarios. El robot completa los \TtTiempo~s del ejercicio con las dimensiones del hombre y de la mujer. La Figura~\ref{fig:t5_simulacion} muestra las mismas posturas que la Figura~\ref{fig:t3_cad}, ahora durante la simulación.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{t5_simulacion.png}
+    \caption{Simulación del ejercicio en la postura inicial ($t=0$), el extremo delantero ($t=\SI{9.1}{\second}$) y el extremo trasero ($t=\SI{12.8}{\second}$). La esfera roja indica dónde se aplica la masa del brazo del paciente.}
+    \label{fig:t5_simulacion}
+\end{figure}
+
+La Figura~\ref{fig:t5_pares} compara los pares medidos con los del modelo de Euler--Lagrange (Sección~\ref{sec:t3_pares}). Las curvas se superponen, y la Tabla~\ref{tab:t5_inversa} recoge las diferencias.
+
+\begin{table}[H]
+    \centering
+    \small
+    \begin{tabular}{@{}llrrrrr@{}}
+        \toprule
+        \textbf{Articulación} & \textbf{Referencia} & $|\tau|_{\text{máx}}$ & \textbf{Diferencia} & $|I_m|_{\text{máx}}$ & $I_{\text{ef}}$ & $|V|_{\text{máx}}$ \\
+        & & [N\,m] & [N\,m] & [A] & [A] & [V] \\
+        \midrule
+        Hombro & Hombre & 45.71 & $1.6\cdot10^{-4}$ & 3.09 & 1.65 & 17.7 \\
+               & Mujer  & 44.20 & $1.4\cdot10^{-4}$ & 2.99 & 1.59 & 15.6 \\
+        Codo   & Hombre & 19.66 & $4.9\cdot10^{-5}$ & 2.53 & 2.09 & 10.6 \\
+               & Mujer  & 19.74 & $3.5\cdot10^{-5}$ & 2.55 & 2.17 & 10.2 \\
+        Muñeca & Hombre & 0.043 & $2.2\cdot10^{-7}$ & 0.13 & 0.10 & 1.5 \\
+               & Mujer  & 0.043 & $2.1\cdot10^{-7}$ & 0.13 & 0.10 & 1.5 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Resultados de la dinámica inversa. La diferencia es la máxima con los pares de Euler--Lagrange en todo el ejercicio.}
+    \label{tab:t5_inversa}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.88\textwidth]{t5_pares.pdf}
+    \caption{Pares obtenidos en Simscape y con el modelo de Euler--Lagrange. Cada gráfica tiene su propia escala.}
+    \label{fig:t5_pares}
+\end{figure}
+
+\pagebreak[2]
+De los resultados se extraen tres conclusiones:\nopagebreak
+\begin{itemize}
+    \item \textbf{El gemelo digital es equivalente al modelo analítico.} Simscape resuelve la dinámica a partir de los sólidos y sus uniones, sin usar las ecuaciones deducidas. Que los pares coincidan valida las dos cosas: la deducción de $M$, $C$ y $G$ y el montaje del modelo.
+    \item \textbf{La mano sigue la trayectoria terapéutica.} La posición medida del centro de agarre difiere de la calculada con la cinemática directa en menos de \SI{0.002}{\milli\meter}.
+    \item \textbf{Los motores trabajan con margen.} La corriente eficaz no supera el \SI{60}{\percent} de la nominal (Figura~\ref{fig:t5_motores}) y la tensión queda lejos de los \SI{48}{\volt} disponibles. Los máximos de tensión son algo menores que los del dimensionado de actuadores, donde se sumaron todos los términos en valor absoluto y se añadió la espasticidad. En la muñeca, el consumo es casi nulo porque no se incluye la resistencia del paciente al giro.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.88\textwidth]{t5_motores.pdf}
+    \caption{Corriente y tensión de los motores, en valor absoluto, con las dimensiones del hombre. Las líneas discontinuas son las corrientes nominales. Los saltos de corriente se deben a la corriente en vacío, que cambia de signo con el sentido de giro.}
+    \label{fig:t5_motores}
+\end{figure}
+
+\subsection{Dinámica directa: planta para el control}
+\label{sec:t5_directa}
+
+Ahora el movimiento es el resultado de la simulación. Las entradas son el par pedido a cada actuador y la fuerza del paciente en el centro de agarre; las salidas, los ángulos y velocidades articulares y la posición de la mano. La fuerza se deja prevista porque así se representará la espasticidad en el control.
+
+\subsubsection{Respuesta a los pares calculados}
+
+Como primera prueba se aplican los pares de la dinámica inversa, a los que se suma el necesario para acelerar los rotores, $J_{\text{act}}\,n^2\,\ddot q$. Con ello, el máximo del hombro sube a \SI{49.8}{\newton\meter}, menos de la mitad de su límite. No se incluye ningún controlador.
+
+El robot sigue la referencia al principio, pero el error supera \SI{1}{\degree} a los \SI{3.8}{\second} y \SI{30}{\degree} a los \SI{5.6}{\second} (Figura~\ref{fig:t5_directa}). No es un fallo del modelo ni falta de par: el codo está por encima del hombro, como en un péndulo invertido, y la gravedad amplifica cualquier desviación. Sin medir la posición no hay forma de corregirla, y bastan los pequeños errores de cálculo para que el error crezca. En un robot real, con rozamiento y masas inciertas, ocurriría antes. El ejercicio exige, por tanto, un control en bucle cerrado, aunque el modelo dinámico sea exacto.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.86\textwidth]{t5_directa.pdf}
+    \caption{Respuesta a los pares calculados, sin controlador. Arriba, ángulos simulados y de referencia; abajo, el mayor error de las tres articulaciones.}
+    \label{fig:t5_directa}
+\end{figure}
+
+\subsubsection{Respuesta a una fuerza del paciente}
+
+Para comprobar los actuadores y la entrada de fuerza se mantienen los pares de la postura inicial y se aplican \SI{25}{\newton} hacia arriba en la mano, la fuerza de espasticidad considerada en el dimensionado de actuadores. En \SI{0.5}{\second}, el hombro gira \SI{7.4}{\degree} y el codo, \SI{31.5}{\degree}. El resultado se compara con el de integrar la ecuación del modelo analítico con los rotores y la fuerza externa,
+\begin{equation}
+    \ddot q=\big(M(q)+M_m\big)^{-1}\big(\tau-C(q,\dot q)\,\dot q-G(q)+J_p^{(E)T}F\big),
+    \label{eq:t5_directa}
+\end{equation}
+donde $M_m$ es la matriz de la Ecuación~\eqref{eq:t3_rotor}, calculada con $J_{\text{act}}$. La diferencia máxima es de \SI{0.053}{\degree}, un \SI{0.2}{\percent} del giro. Aparece en el primer milisegundo, por un pequeño retardo en la unión entre el rotor y la articulación, y no cambia al reducir el paso ni al usar otro método de integración. Solo se nota en arranques bruscos como este, así que no afecta al ejercicio.
+
+\subsection{Configuración del solver}
+
+Se usa el método implícito \texttt{ode15s} de paso variable, adecuado porque el modelo combina ecuaciones diferenciales y algebraicas. El paso máximo es de \SI{5}{\milli\second}, el intervalo de muestreo de la trayectoria, para no saltarse ninguna muestra. Al reducirlo a la mitad, los pares de la dinámica inversa cambian menos de $10^{-4}$~N\,m, por lo que el resultado no depende del paso elegido.
+
+\subsection{Limitaciones}
+
+\begin{itemize}
+    \item No se modelan el rozamiento ni la elasticidad de los reductores. En el robot real, los pares y las corrientes serán distintos, sobre todo al invertir el movimiento.
+    \item Se mantiene la masa del motor de la muñeca del CAD, 82~g mayor que la del elegido finalmente. Los pares del hombro y del codo quedan ligeramente por encima de los reales, del lado de la seguridad.
+    \item El brazo del paciente es una masa puntual, como indica el enunciado. No se representan su inercia de giro, la rigidez de sus articulaciones ni el apoyo de su hombro.
+    \item La simulación no incluye los topes de las articulaciones ni los choques entre piezas. En el ejercicio no intervienen, porque la trayectoria queda dentro de los límites, pero deberán vigilarse al probar el control.
+    \item La coincidencia con Euler--Lagrange valida los cálculos, no los datos: ambos modelos usan las mismas masas e inercias. Solo los ensayos con un prototipo podrían confirmarlos.
+\end{itemize}
